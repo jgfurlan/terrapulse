@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TerraPulse - Geospatial Analytics Hub</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary": "#4edea3",
+                    "on-tertiary-container": "#711419",
+                    "inverse-on-surface": "#2d3133",
+                    "error-container": "#93000a",
+                    "text-muted": "#94A3B8",
+                    "surface-variant": "#323537",
+                    "bg-space": "#0B0F19",
+                    "secondary-container": "#454955",
+                    "error": "#ffb4ab",
+                    "tertiary-fixed-dim": "#ffb3af",
+                    "surface-dim": "#101415",
+                    "primary-fixed-dim": "#4edea3",
+                    "tertiary-fixed": "#ffdad7",
+                    "surface-container": "#1d2022",
+                    "secondary-fixed-dim": "#c3c6d4",
+                    "secondary-fixed": "#dfe2f1",
+                    "surface-container-lowest": "#0b0f10",
+                    "surface-container-high": "#272a2c",
+                    "on-error": "#690005",
+                    "on-surface": "#e0e3e5",
+                    "alert-critical": "#EF4444",
+                    "on-error-container": "#ffdad6",
+                    "on-primary-fixed": "#002113",
+                    "on-primary-container": "#00422b",
+                    "surface-container-highest": "#323537",
+                    "surface-glass": "rgba(15, 23, 42, 0.65)",
+                    "on-secondary-fixed": "#171b26",
+                    "on-surface-variant": "#bbcabf",
+                    "surface": "#101415",
+                    "surface-tint": "#4edea3",
+                    "surface-container-low": "#191c1e",
+                    "on-background": "#e0e3e5",
+                    "on-primary": "#003824",
+                    "secondary": "#c3c6d4",
+                    "tertiary": "#ffb3af",
+                    "accent-vitality": "#10B981",
+                    "inverse-primary": "#006c49",
+                    "outline": "#86948a",
+                    "tertiary-container": "#fc7c78",
+                    "border-subtle": "rgba(255, 255, 255, 0.08)",
+                    "outline-variant": "#3c4a42",
+                    "surface-bright": "#363a3b",
+                    "background": "#101415",
+                    "on-primary-fixed-variant": "#005236",
+                    "on-secondary-fixed-variant": "#434652",
+                    "on-tertiary-fixed-variant": "#842225",
+                    "alert-warn": "#F59E0B",
+                    "primary-fixed": "#6ffbbe",
+                    "on-secondary": "#2c303b",
+                    "on-secondary-container": "#b5b8c6",
+                    "inverse-surface": "#e0e3e5",
+                    "on-tertiary-fixed": "#410005",
+                    "on-tertiary": "#650911",
+                    "primary-container": "#10b981"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.125rem",
+                    "lg": "0.25rem",
+                    "xl": "0.5rem",
+                    "full": "0.75rem"
+            },
+            "spacing": {
+                    "stack-gap": "1rem",
+                    "console-width": "380px",
+                    "viewport-margin": "1.5rem",
+                    "glass-padding": "1.25rem"
+            },
+            "fontFamily": {
+                    "telemetry-md": [
+                            "JetBrains Mono"
+                    ],
+                    "headline-md": [
+                            "Inter"
+                    ],
+                    "label-caps": [
+                            "Inter"
+                    ],
+                    "body-md": [
+                            "Inter"
+                    ],
+                    "code-block": [
+                            "JetBrains Mono"
+                    ],
+                    "telemetry-sm": [
+                            "JetBrains Mono"
+                    ],
+                    "headline-lg": [
+                            "Inter"
+                    ]
+            },
+            "fontSize": {
+                    "telemetry-md": [
+                            "14px",
+                            {
+                                    "lineHeight": "1.4",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "500"
+                            }
+                    ],
+                    "headline-md": [
+                            "24px",
+                            {
+                                    "lineHeight": "1.3",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "600"
+                            }
+                    ],
+                    "label-caps": [
+                            "11px",
+                            {
+                                    "lineHeight": "1",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "700"
+                            }
+                    ],
+                    "body-md": [
+                            "16px",
+                            {
+                                    "lineHeight": "1.5",
+                                    "letterSpacing": "0em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "code-block": [
+                            "13px",
+                            {
+                                    "lineHeight": "1.6",
+                                    "letterSpacing": "0em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "telemetry-sm": [
+                            "12px",
+                            {
+                                    "lineHeight": "1.4",
+                                    "letterSpacing": "0.05em",
+                                    "fontWeight": "400"
+                            }
+                    ],
+                    "headline-lg": [
+                            "32px",
+                            {
+                                    "lineHeight": "1.2",
+                                    "letterSpacing": "-0.02em",
+                                    "fontWeight": "700"
+                            }
+                    ]
+            }
+    },
+        },
+      }
+    </script>
+<style>
+        .glass-panel {
+            background-color: theme('colors.surface-glass');
+            backdrop-filter: blur(12px);
+            border: 1px solid theme('colors.border-subtle');
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-bg-space text-on-surface h-screen w-screen overflow-hidden font-body-md relative text-body-md">
+<!-- Map Background Image -->
+<div class="absolute inset-0 z-0">
+<img alt="Geospatial Map Canvas" class="w-full h-full object-cover opacity-60" data-alt="A highly detailed satellite view of a river delta with deep obsidian water and vibrant emerald green vegetation, stylized as an advanced dark-mode geospatial dashboard layer. High contrast, precise edges, glowing highlights." data-location="Amazon Basin" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJPfI22pptHfgXG_lGVtn3LSpgx6SX7XN3wHfgD5SHVShdyelnRcCzN2BNqB1hk1Ihn19MqSdoVcPdaQQOjdNgtP6aV-FiwvuBxZvFBkUw4ozUqBjhs7hNHIGa6rF9DL0fgvys4VBYc1ynY0wFP3OS5nmLt14tATf9V_xZvNfQn0QQkjAXLA-MdtorLdbdflz-zfrUkC-uN44DMJhX2bhOO7zGdpj6V4x9o6gPss31sPpLBF0Bu8rJgN2xoX6yDNjzmKvFb68T9yIg"/>
+</div>
+<!-- Global App Bar (TopAppBar) -->
+<header class="fixed top-0 w-full z-50 border-b border-white/10 bg-surface/70 backdrop-blur-xl shadow-none">
+<div class="flex justify-between items-center px-6 h-16 w-full">
+<div class="flex items-center gap-4 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1;">satellite_alt</span>
+<h1 class="font-label-caps text-label-caps tracking-widest text-primary-container">TERRAPULSE</h1>
+</div>
+<div class="flex-1 flex justify-end mr-6">
+<!-- Search bar on right -->
+<div class="relative w-64">
+<span class="material-symbols-outlined absolute left-3 top-2.5 text-text-muted text-sm">search</span>
+<input class="w-full bg-white/5 border border-white/10 rounded-DEFAULT py-2 pl-9 pr-4 text-telemetry-sm font-telemetry-sm text-on-surface focus:outline-none focus:border-primary-container placeholder:text-text-muted transition-colors" placeholder="Buscar coordenadas, frotas..." type="text"/>
+</div>
+</div>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-DEFAULT">sensors</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-DEFAULT">satellite_alt</span>
+<span class="material-symbols-outlined text-on-surface-variant hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-DEFAULT relative">
+                    notifications
+                    <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-alert-critical rounded-full"></span>
+</span>
+</div>
+</div>
+</header>
+<!-- Side Navigation (SideNavBar) -->
+<nav class="fixed left-0 top-16 h-[calc(100vh-64px)] w-64 z-40 border-r border-white/10 bg-surface-container/80 backdrop-blur-2xl shadow-none flex flex-col py-4">
+<div class="px-6 mb-8 mt-4">
+<h2 class="font-label-caps text-label-caps text-secondary opacity-70">ORBITAL MGR</h2>
+<p class="font-telemetry-sm text-telemetry-sm text-on-surface-variant/60 mt-1">V2.4.0-STABLE</p>
+</div>
+<ul class="flex-1 px-4 space-y-2">
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-surface-variant/60 hover:text-on-surface hover:bg-white/5 transition-all duration-200 scale-95 active:scale-90 font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined">rocket_launch</span>
+<span>Frota</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT bg-secondary/10 text-secondary border-r-2 border-secondary font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span>Telemetria</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-surface-variant/60 hover:text-on-surface hover:bg-white/5 transition-all duration-200 scale-95 active:scale-90 font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined">public</span>
+<span>Orbital</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-surface-variant/60 hover:text-on-surface hover:bg-white/5 transition-all duration-200 scale-95 active:scale-90 font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined">satellite_alt</span>
+<span>Imagens</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-3 px-4 py-3 rounded-DEFAULT text-on-surface-variant/60 hover:text-on-surface hover:bg-white/5 transition-all duration-200 scale-95 active:scale-90 font-body-sm text-body-sm font-medium" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Configurações</span>
+</a>
+</li>
+</ul>
+<div class="px-6 pb-6">
+<button class="w-full bg-primary-container/10 border border-primary-container/30 text-primary-container font-label-caps text-label-caps py-3 rounded-DEFAULT hover:bg-primary-container/20 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">rocket</span>
+                LANÇAR SATÉLITE
+            </button>
+</div>
+</nav>
+<!-- Main Content Area (Floating Consoles) -->
+<main class="absolute top-16 left-64 right-0 bottom-0 p-viewport-margin flex gap-viewport-margin z-20 pointer-events-none">
+<!-- Edge-Compute Console (Left) -->
+<div class="w-console-width h-full flex flex-col gap-stack-gap pointer-events-auto">
+<!-- Analytics Tabs Header -->
+<div class="glass-panel rounded-lg p-2 flex gap-1">
+<button class="flex-1 py-2 text-center font-label-caps text-label-caps bg-white/10 text-on-surface rounded-DEFAULT transition-colors">Alertas Ativos</button>
+<button class="flex-1 py-2 text-center font-label-caps text-label-caps text-on-surface-variant/60 hover:text-on-surface hover:bg-white/5 rounded-DEFAULT transition-colors">Tendências Históricas</button>
+</div>
+<!-- Alerts List (Scrollable) -->
+<div class="flex-1 glass-panel rounded-xl p-glass-padding overflow-y-auto no-scrollbar flex flex-col gap-4">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-2 tracking-tight">System Status</h3>
+<!-- Critical Alert -->
+<div class="border-b border-border-subtle pb-4 last:border-0 last:pb-0">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-alert-critical" style="font-variation-settings: 'FILL' 1;">warning</span>
+<span class="font-telemetry-md text-telemetry-md text-on-surface">QUEDA DE NDVI DETECTADA</span>
+</div>
+<span class="font-telemetry-sm text-telemetry-sm text-alert-critical bg-alert-critical/10 px-2 py-0.5 rounded-DEFAULT">SEV-1</span>
+</div>
+<p class="font-telemetry-sm text-telemetry-sm text-text-muted mb-2">SEC-4A: Variância de -28% no índice vegetativo em 48h. Possível desmatamento não autorizado.</p>
+<div class="flex justify-between text-on-surface-variant/60 font-telemetry-sm text-telemetry-sm">
+<span>LAT: -3.465, LNG: -62.215</span>
+<span>04:12Z</span>
+</div>
+</div>
+<!-- Warning Alert -->
+<div class="border-b border-border-subtle pb-4 last:border-0 last:pb-0">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-alert-warn" style="font-variation-settings: 'FILL' 1;">thermostat</span>
+<span class="font-telemetry-md text-telemetry-md text-on-surface">ANOMALIA TÉRMICA</span>
+</div>
+<span class="font-telemetry-sm text-telemetry-sm text-alert-warn bg-alert-warn/10 px-2 py-0.5 rounded-DEFAULT">SEV-2</span>
+</div>
+<p class="font-telemetry-sm text-telemetry-sm text-text-muted mb-2">GRID-9B: Temperatura de superfície +4.2°C acima da média sazonal.</p>
+<div class="flex justify-between text-on-surface-variant/60 font-telemetry-sm text-telemetry-sm">
+<span>LAT: -4.112, LNG: -61.988</span>
+<span>03:45Z</span>
+</div>
+</div>
+<!-- Healthy Status -->
+<div class="border-b border-border-subtle pb-4 last:border-0 last:pb-0 opacity-70">
+<div class="flex justify-between items-start mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-accent-vitality" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-telemetry-md text-telemetry-md text-on-surface">SINCRONIZAÇÃO CONCLUÍDA</span>
+</div>
+<span class="font-telemetry-sm text-telemetry-sm text-accent-vitality bg-accent-vitality/10 px-2 py-0.5 rounded-DEFAULT">OK</span>
+</div>
+<p class="font-telemetry-sm text-telemetry-sm text-text-muted mb-2">Imagens de passagem do SENTINEL-2A totalmente processadas.</p>
+<div class="flex justify-between text-on-surface-variant/60 font-telemetry-sm text-telemetry-sm">
+<span>TILE: T21LYC</span>
+<span>01:15Z</span>
+</div>
+</div>
+</div>
+<!-- Resource Planner Mini-Map -->
+<div class="glass-panel rounded-xl p-glass-padding h-64 flex flex-col">
+<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-3">CENTROIDE DO SETOR</h4>
+<div class="flex-1 bg-bg-space rounded-lg border border-border-subtle relative overflow-hidden">
+<img alt="Sector Map" class="w-full h-full object-cover opacity-80 mix-blend-screen" data-alt="A dark-mode stylized mini-map showing a targeted grid sector in deep blue and black tones, with a glowing red dot at the center indicating an alert centroid. Technical lines cross the screen." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBMvDPKbTcDrjZMmDGjfylopzB5ddmgzmnQbW8r1wJi23B2nEJAuWkOW7G0IN-JWpIMGh0W0RtCXxfRaC5sw0PzccP1K9n8M8IsOZwbxvEXgZg_cZs3EU1yQJ3R216wLnBXVLyTcwm0AJJOIcJC1pXg-6KnrhIbFY2KFBWDj2X5umXwGCwmfId3gG3OAZLl56Ka7_pRN45le1DErTM3s5yZ8rnSsOqu5sxsWpKsebzW1FOCuM7V5SYatJBajZNEgIbRSKX600WsyeAV"/>
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="w-4 h-4 rounded-full bg-alert-critical animate-pulse border-2 border-surface"></div>
+</div>
+<!-- Crosshairs -->
+<div class="absolute inset-0 pointer-events-none">
+<div class="w-full h-[1px] bg-white/10 absolute top-1/2"></div>
+<div class="w-[1px] h-full bg-white/10 absolute left-1/2"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Middle Area (Map Controls & Floating Widgets) -->
+<div class="flex-1 flex flex-col justify-between items-end pointer-events-auto">
+<!-- Layer Stack Widget -->
+<div class="glass-panel rounded-xl p-4 flex flex-col gap-3">
+<h4 class="font-label-caps text-label-caps text-on-surface-variant mb-1">PILHA DE CAMADAS</h4>
+<label class="flex items-center justify-between gap-4 cursor-pointer group">
+<span class="font-telemetry-md text-telemetry-md text-on-surface group-hover:text-primary-container transition-colors">NDVI (Vegetação)</span>
+<div class="relative">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</div>
+</label>
+<label class="flex items-center justify-between gap-4 cursor-pointer group">
+<span class="font-telemetry-md text-telemetry-md text-on-surface group-hover:text-primary-container transition-colors">MapBiomas</span>
+<div class="relative">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</div>
+</label>
+<label class="flex items-center justify-between gap-4 cursor-pointer group">
+<span class="font-telemetry-md text-telemetry-md text-on-surface group-hover:text-primary-container transition-colors">Anomalias Térmicas</span>
+<div class="relative">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</div>
+</label>
+<!-- Opacity Slider -->
+<div class="mt-2">
+<input class="w-full h-1 bg-surface-variant rounded-full appearance-none cursor-pointer [&amp;::-webkit-slider-thumb]:appearance-none [&amp;::-webkit-slider-thumb]:w-3 [&amp;::-webkit-slider-thumb]:h-3 [&amp;::-webkit-slider-thumb]:bg-accent-vitality [&amp;::-webkit-slider-thumb]:rounded-full" max="100" min="0" type="range" value="70"/>
+</div>
+</div>
+<!-- Slide to Authenticate Speedbump (Bottom Right) -->
+<div class="glass-panel rounded-full p-1.5 flex items-center w-72 mb-4 bg-gradient-to-r from-surface-glass to-surface-variant/30 border-border-subtle overflow-hidden relative group">
+<div class="absolute inset-0 bg-accent-vitality/20 w-0 transition-all duration-[1200ms] group-active:w-full ease-out"></div>
+<div class="w-10 h-10 rounded-full bg-surface-bright flex items-center justify-center cursor-grab active:cursor-grabbing border border-white/10 z-10 shadow-lg group-active:translate-x-[14rem] transition-transform duration-[1200ms] ease-out">
+<span class="material-symbols-outlined text-on-surface text-sm">lock_open_right</span>
+</div>
+<span class="flex-1 text-center font-label-caps text-label-caps text-text-muted select-none z-10">AUTORIZAR AÇÃO</span>
+</div>
+</div>
+<!-- AI Sidebar / Terminal (Right) -->
+<div class="w-80 h-full flex flex-col gap-stack-gap pointer-events-auto">
+<!-- Terminal Ghost Layer -->
+<div class="flex-1 bg-bg-space rounded-xl border border-border-subtle p-glass-padding overflow-hidden flex flex-col shadow-2xl">
+<div class="flex justify-between items-center mb-4 border-b border-border-subtle pb-2">
+<span class="font-telemetry-sm text-telemetry-sm text-primary-container">TQL_SHELL v1.2</span>
+<span class="material-symbols-outlined text-text-muted text-sm cursor-pointer hover:text-white">close_fullscreen</span>
+</div>
+<div class="font-code-block text-code-block text-text-muted flex-1 overflow-y-auto no-scrollbar">
+<p><span class="text-accent-vitality">sys@terra:~$</span> connect pgsql://dw_master</p>
+<p class="mb-2">Conectando...</p>
+<p><span class="text-accent-vitality">sys@terra:~$</span> SELECT</p>
+<p class="ml-4">geom, avg_ndvi,</p>
+<p class="ml-4">temp_anomaly</p>
+<p>FROM <span class="text-alert-warn">'sensor_data_p4'</span></p>
+<p>WHERE ST_Intersects(geom, bbox)</p>
+<p class="mb-2">AND severity &gt; 0.8;</p>
+<p class="text-on-surface">&gt; Executando consulta... [428ms]</p>
+<p class="text-on-surface">&gt; 2 anomalias encontradas.</p>
+<div class="mt-4 flex items-center gap-2 text-primary-container">
+<span>&gt;</span>
+<span class="animate-pulse w-2 h-4 bg-primary-container inline-block"></span>
+</div>
+</div>
+</div>
+<!-- AI Assistant Input -->
+<div class="glass-panel rounded-xl p-2 flex items-center">
+<input class="flex-1 bg-transparent border-none text-body-md font-body-md text-on-surface focus:ring-0 placeholder:text-text-muted px-3" placeholder="Peça à IA para analisar este setor..." type="text"/>
+<button class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center hover:bg-white/10 transition-colors border border-border-subtle">
+<span class="material-symbols-outlined text-primary-container text-sm">send</span>
+</button>
+</div>
+</div>
+</main>
+</body></html>

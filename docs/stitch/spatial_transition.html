@@ -1,0 +1,348 @@
+<!DOCTYPE html><html class="dark" lang="en" style=""><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>TerraPulse - Geospatial Map Canvas</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#e0e3e5",
+                        "surface-variant": "#323537",
+                        "on-secondary-container": "#b5b8c6",
+                        "secondary": "#c3c6d4",
+                        "on-surface-variant": "#bbcabf",
+                        "outline-variant": "#3c4a42",
+                        "alert-warn": "#F59E0B",
+                        "surface-dim": "#101415",
+                        "on-primary": "#003824",
+                        "on-tertiary-fixed-variant": "#842225",
+                        "outline": "#86948a",
+                        "alert-critical": "#EF4444",
+                        "inverse-primary": "#006c49",
+                        "error-container": "#93000a",
+                        "border-subtle": "rgba(255, 255, 255, 0.08)",
+                        "on-primary-fixed": "#002113",
+                        "surface": "#101415",
+                        "secondary-fixed-dim": "#c3c6d4",
+                        "on-surface": "#e0e3e5",
+                        "background": "#101415",
+                        "on-tertiary-fixed": "#410005",
+                        "surface-container": "#1d2022",
+                        "on-tertiary-container": "#711419",
+                        "accent-vitality": "#10B981",
+                        "secondary-fixed": "#dfe2f1",
+                        "tertiary": "#ffb3af",
+                        "surface-tint": "#4edea3",
+                        "surface-container-high": "#272a2c",
+                        "text-muted": "#94A3B8",
+                        "tertiary-container": "#fc7c78",
+                        "tertiary-fixed-dim": "#ffb3af",
+                        "surface-bright": "#363a3b",
+                        "primary-container": "#10b981",
+                        "on-error": "#690005",
+                        "on-secondary": "#2c303b",
+                        "inverse-surface": "#e0e3e5",
+                        "surface-container-lowest": "#0b0f10",
+                        "on-tertiary": "#650911",
+                        "primary-fixed-dim": "#4edea3",
+                        "surface-container-highest": "#323537",
+                        "on-primary-fixed-variant": "#005236",
+                        "on-secondary-fixed-variant": "#434652",
+                        "tertiary-fixed": "#ffdad7",
+                        "primary": "#4edea3",
+                        "on-primary-container": "#00422b",
+                        "on-secondary-fixed": "#171b26",
+                        "inverse-on-surface": "#2d3133",
+                        "bg-space": "#0B0F19",
+                        "surface-glass": "rgba(15, 23, 42, 0.65)",
+                        "primary-fixed": "#6ffbbe",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-low": "#191c1e",
+                        "secondary-container": "#454955",
+                        "error": "#ffb4ab"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "stack-gap": "1rem",
+                        "glass-padding": "1.25rem",
+                        "viewport-margin": "1.5rem",
+                        "console-width": "380px"
+                    },
+                    "fontFamily": {
+                        "telemetry-sm": ["JetBrains Mono"],
+                        "code-block": ["JetBrains Mono"],
+                        "telemetry-md": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "headline-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "telemetry-sm": ["12px", { "lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "400" }],
+                        "code-block": ["13px", { "lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "telemetry-md": ["14px", { "lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "label-caps": ["11px", { "lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "1.3", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .map-bg {
+            background-color: #0B0F19;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.05) 0%, transparent 60%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+        
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #10B981;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 2px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 1px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        /* Cinematic Animations */
+        @media (prefers-reduced-motion: no-preference) {
+            .animate-map-flight {
+                animation: map-flight 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            }
+            .animate-slide-up { opacity: 0; animation: slide-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+            .animate-slide-down { opacity: 0; animation: slide-down 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+            .animate-slide-right { opacity: 0; animation: slide-right 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+            @keyframes map-flight {
+                0% { transform: scale(1.1); opacity: 0; }
+                100% { transform: scale(1); opacity: 0.8; }
+            }
+            @keyframes slide-up {
+                0% { opacity: 0; transform: translateY(20px); filter: blur(20px); }
+                100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+            }
+            @keyframes slide-down {
+                0% { opacity: 0; transform: translateY(-20px); filter: blur(20px); }
+                100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+            }
+            @keyframes slide-right {
+                0% { opacity: 0; transform: translateX(-20px); filter: blur(20px); }
+                100% { opacity: 1; transform: translateX(0); filter: blur(0); }
+            }
+
+            .anim-delay-0 { animation-delay: 0ms; }
+            .anim-delay-200 { animation-delay: 200ms; }
+            .anim-delay-400 { animation-delay: 400ms; }
+            .anim-delay-600 { animation-delay: 600ms; }
+        }
+
+        /* Hover Glow Effect */
+        .hover-glow-accent {
+            transition: all 0.3s ease;
+        }
+        .hover-glow-accent:hover {
+            text-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
+            opacity: 1;
+        }
+        .hover-glow-accent:hover .material-symbols-outlined {
+            filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.8));
+        }
+    </style>
+</head>
+<body class="bg-bg-space text-on-surface h-screen w-screen overflow-hidden font-body-md map-bg relative"><aside class="fixed left-0 top-0 h-screen w-16 bg-surface-container-lowest border-r border-border-subtle flex flex-col items-center py-4 gap-6 z-50 animate-slide-right anim-delay-0">
+<div class="w-8 h-8 bg-primary rounded flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-on-primary" data-icon="eco">eco</span>
+</div>
+<nav class="flex flex-col gap-4">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+</button>
+<button class="p-2 rounded-lg bg-primary/10 text-primary transition-colors">
+<span class="material-symbols-outlined" data-icon="map">map</span>
+</button>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="monitoring">monitoring</span>
+</button>
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="layers">layers</span>
+</button>
+</nav>
+<div class="mt-auto flex flex-col gap-4">
+<button class="p-2 rounded-lg text-on-surface-variant hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-container-highest border border-border-subtle overflow-hidden">
+<img alt="User" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQFxy3fsjvqzJCOUfg0pf4kapWe7bqh4INisqMV426xTpAuNLIBdxkft1IHEAM6-D6NNi-4WrgspBS_KKqYwABhB94naGiE7N7WM4w_qDMQtMhjZ8614zLWM99-uOYHF94-xx2RR_lfD6-JSUBluI-6Wp3LCrMhEzhi_H205bbBmxP9utL2maAF5yVnLMbkTqJbgudGKX1GLNnDkz0XQMB-NY-wPYQA4x9UpyVc_HLXJuaiewtV-DPPloVPHtfOzRFMdGnwUNalYxS">
+</div>
+</div>
+</aside>
+<!-- Map Base Layer Image (Simulated Vector Map) -->
+<div class="absolute inset-0 z-0 opacity-80 animate-map-flight" data-alt="A high-contrast satellite aerial view of a dense Amazonian rainforest river basin. The image features deep, vibrant emerald greens representing heavy vegetation, intersected by winding dark river systems. It is styled to look like a precise geospatial intelligence map, captured from an orbital perspective, with a slightly darkened, premium obsidian mood. Overlay-ready." style="background-image: url(&quot;https://lh3.googleusercontent.com/aida-public/AB6AXuB2w5U9L4hw7Meo-nWgiu7z6YSL_1KO-ja4PeScNbrGzRv5M-HPIDE8U6-2JX9CoDmTt-5DlM0xrxYxDJHlmykklo95BBPk-785gOLPBRbBf8pSqUaqwZm6hz9b2GVt08k8F5gdpFK2Yn5qkneTU-PxZtBtdvTy3NWzMzSZ0FGHhA_Usiy2RlbAiMVkq6O3vgxEZAM5QY2UlGq25lhP9YTAR-TG-7J8LdxnA8SQdGbqNZiQt10DcarkJ6OsQbNfIcXfzL4UnFnHqpuu&quot;); background-size: cover; background-position: center center;">
+<!-- SVG Vector Overlays (Simulating Deforestation Polygons) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<path d="M 300 200 L 450 180 L 500 250 L 400 320 Z" fill="rgba(239, 68, 68, 0.15)" stroke="#EF4444" stroke-dasharray="4,4" stroke-width="2"></path>
+<path d="M 800 500 L 950 480 L 1050 550 L 980 650 L 850 620 Z" fill="rgba(239, 68, 68, 0.15)" stroke="#EF4444" stroke-dasharray="4,4" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Z-20: TopAppBar Component (from JSON) -->
+<header class="bg-surface/70 dark:bg-surface/70 backdrop-blur-xl fixed top-0 w-full z-50 border-b border-white/10 shadow-none flex justify-between items-center px-viewport-margin h-16 w-full ml-16 animate-slide-down anim-delay-200">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="public">public</span>
+<div class="font-label-caps text-label-caps tracking-widest text-on-surface">TERRAPULSE <span class="text-text-muted ml-2 opacity-50">|</span> <span class="text-accent-vitality ml-2">SPATIAL ANALYSIS</span></div>
+</div>
+</div>
+<!-- Center/Active Navigation Logic (None explicitly requested, but maintaining structural layout) -->
+<div class="hidden md:flex flex-1 justify-center">
+<!-- Top Nav items suppressed per shell relevance filter (Map Canvas is a top-level interaction, but prompt didn't specify tabs. Assuming raw map view). -->
+</div>
+<div class="flex items-center gap-4 text-on-surface-variant dark:text-on-surface-variant">
+<!-- Trailing Icons -->
+<span class="material-symbols-outlined hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-full" data-icon="sensors">sensors</span>
+<span class="material-symbols-outlined hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-full" data-icon="satellite_alt">satellite_alt</span>
+<span class="material-symbols-outlined hover:text-primary-container hover:bg-white/5 transition-colors cursor-pointer active:opacity-80 p-2 rounded-full" data-icon="notifications">notifications</span>
+</div>
+</header>
+<!-- Z-20: Left Floating Panel (Edge-Compute Console) -->
+<aside class="fixed left-0 w-[380px] z-20 flex flex-col gap-stack-gap animate-slide-right anim-delay-400 top-20 ml-20">
+<!-- Active Layers Glass Console -->
+<div class="bg-surface-glass backdrop-blur-xl border border-border-subtle rounded-lg p-glass-padding shadow-2xl p-6"><button class="flex items-center gap-2 text-accent-vitality hover-glow-accent mb-4 group">
+<span class="material-symbols-outlined text-sm group-hover:-translate-x-1 transition-transform" data-icon="arrow_back">arrow_back</span>
+<span class="font-label-caps text-label-caps uppercase tracking-widest">Return to Hub</span>
+</button>
+<div class="flex justify-between items-center mb-6">
+<h2 class="font-label-caps text-label-caps text-on-surface tracking-widest uppercase">Layer Controls</h2>
+<span class="material-symbols-outlined text-text-muted text-sm" data-icon="layers">layers</span>
+</div>
+<!-- Layer Toggle 1 -->
+<div class="flex flex-col gap-2 mb-6">
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface">Amazonia-1 WFI Raw Band</span>
+<!-- Custom Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox" value="">
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-vitality"></div>
+</label>
+</div>
+<!-- Opacity Slider -->
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-muted text-[16px]" data-icon="opacity">opacity</span>
+<input class="flex-1" max="100" min="0" type="range" value="100">
+<span class="font-telemetry-sm text-telemetry-sm text-accent-vitality w-8 text-right">100%</span>
+</div>
+</div>
+<div class="h-[1px] w-full bg-border-subtle mb-6"></div>
+<!-- Layer Toggle 2 -->
+<div class="flex flex-col gap-2 mb-2">
+<div class="flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface">MapBiomas Land Cover '25</span>
+<!-- Custom Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox" value="">
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-vitality"></div>
+</label>
+</div>
+<!-- Opacity Slider -->
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-muted text-[16px]" data-icon="opacity">opacity</span>
+<input class="flex-1" max="100" min="0" type="range" value="80">
+<span class="font-telemetry-sm text-telemetry-sm text-accent-vitality w-8 text-right">80%</span>
+</div>
+</div>
+</div>
+<!-- Telemetry Card (Nested in Console) -->
+<div class="bg-surface-glass backdrop-blur-xl border border-border-subtle border-t-0 border-r-0 border-l-0 rounded-none p-4">
+<div class="flex justify-between items-center mb-2">
+<span class="font-label-caps text-label-caps text-text-muted">ANOMALY DETECTED</span>
+<span class="font-telemetry-sm text-telemetry-sm text-alert-critical animate-pulse">Δ -4.2% NDVI</span>
+</div>
+<div class="font-telemetry-md text-telemetry-md text-on-surface">
+                Sector 7G: Lat -3.4653, Lon -62.2159
+            </div>
+</div>
+</aside>
+<!-- Z-20: Bottom Timeline Slider -->
+<div class="fixed bottom-0 left-0 w-full z-20 p-viewport-margin pointer-events-none animate-slide-up anim-delay-600">
+<div class="max-w-4xl mx-auto bg-surface-glass backdrop-blur-xl border border-border-subtle rounded-xl p-6 pointer-events-auto shadow-2xl">
+<div class="flex justify-between items-center mb-4">
+<span class="font-label-caps text-label-caps text-on-surface tracking-widest">TEMPORAL SCRUBBER</span>
+<span class="font-telemetry-md text-telemetry-md text-accent-vitality" id="current-year-display">2025-Q3</span>
+</div>
+<div class="relative w-full h-8 flex items-center">
+<input class="w-full relative z-10" id="timeline-slider" max="2026" min="2018" step="0.25" type="range" value="2025.75">
+<!-- Tick Marks -->
+<div class="absolute inset-0 flex justify-between items-center px-[8px] pointer-events-none z-0">
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+<div class="h-2 w-[1px] bg-text-muted/50"></div>
+</div>
+</div>
+<div class="flex justify-between mt-2 px-1">
+<span class="font-telemetry-sm text-telemetry-sm text-text-muted">2018</span>
+<span class="font-telemetry-sm text-telemetry-sm text-text-muted">2026</span>
+</div>
+</div>
+</div>
+<!-- AI Sidebar Docked Right (Empty but structurally present as per layout rules) -->
+<aside class="fixed right-0 top-16 h-[calc(100vh-64px)] w-16 bg-surface-container-lowest/50 backdrop-blur-md border-l border-border-subtle flex flex-col items-center py-4 gap-6 z-20 animate-slide-up anim-delay-200">
+<button class="p-2 rounded-full text-on-surface-variant hover:text-primary-container hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</button>
+<button class="p-2 rounded-full text-on-surface-variant hover:text-primary-container hover:bg-white/5 transition-colors">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+</button>
+</aside>
+<script>
+        // Simple interaction for the timeline slider
+        const slider = document.getElementById('timeline-slider');
+        const display = document.getElementById('current-year-display');
+        
+        slider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            const year = Math.floor(val);
+            const quarter = Math.floor((val - year) / 0.25) + 1;
+            display.textContent = `${year}-Q${quarter}`;
+        });
+    </script>
+
+
+</body></html>

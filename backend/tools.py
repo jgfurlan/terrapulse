@@ -79,7 +79,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "get_biome_areas",
-        "description": "List monitored geospatial regions and their NDVI values.",
+        "description": (
+            "List monitored geospatial regions and their illustrative seeded NDVI baseline values "
+            "(not live satellite NDVI measurements)."
+        ),
         "input_schema": GetBiomeAreasInput.model_json_schema(),
     },
 ]

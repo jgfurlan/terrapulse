@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -10,11 +11,13 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from agent import AgentResult, run_agent
+from agent import AgentResult, LLMProviderError, run_agent
 from config import get_settings
 from db import db_connection, ensure_schema, fetch_all, fetch_one
 from ingest_inpe import ensure_sample_seeded
 from llm_clients import build_llm_client
+
+logger = logging.getLogger(__name__)
 
 
 class ChatRequest(BaseModel):
@@ -30,8 +33,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             if settings.auto_seed_inpe:
                 ensure_sample_seeded(conn, settings.inpe_sample_path)
     except Exception:
-        # Allow app import/startup even if DB is started asynchronously; endpoints surface DB errors.
-        pass
+        logger.exception("Startup database bootstrap failed; endpoints will retry on request.")
     yield
 
 
@@ -267,8 +269,14 @@ def create_app() -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        with db_connection(current_settings.database_url) as conn:
-            return run_agent(conn, client, request.message)
+        try:
+            with db_connection(current_settings.database_url) as conn:
+                return run_agent(conn, client, request.message)
+        except LLMProviderError as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"{exc} (trace_id={exc.trace_id})",
+            ) from exc
 
     @application.get("/api/traces")
     def list_traces(limit: int = Query(default=20, ge=1, le=100)) -> list[dict[str, Any]]:

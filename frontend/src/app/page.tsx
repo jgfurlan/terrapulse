@@ -24,6 +24,7 @@ export default function Home() {
   const [alerts, setAlerts] = useState<InpeAlert[]>([]);
   const [summary, setSummary] = useState<AlertSummary | null>(null);
   const [loadingAlerts, setLoadingAlerts] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -35,8 +36,9 @@ export default function Home() {
       .catch((err) => console.error('Failed to load alert summary:', err));
   }, []);
 
-  const fetchAlerts = useCallback(async (activeFilters: AlertFilters) => {
+  const fetchAlerts = useCallback(async (activeFilters: AlertFilters, signal: AbortSignal) => {
     setLoadingAlerts(true);
+    setApiError(null);
     try {
       const params = new URLSearchParams();
       if (activeFilters.state) params.set('state', activeFilters.state);
@@ -45,20 +47,26 @@ export default function Home() {
       if (activeFilters.endDate) params.set('end_date', activeFilters.endDate);
       params.set('limit', '200');
 
-      const res = await fetch(`${API_BASE}/api/alerts?${params.toString()}`);
+      const res = await fetch(`${API_BASE}/api/alerts?${params.toString()}`, { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: InpeAlert[] = await res.json();
       setAlerts(data);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       console.error('Failed to load INPE alerts:', err);
+      setApiError('Could not reach the TerraPulse API. Check that the backend and PostGIS are running.');
       setAlerts([]);
     } finally {
-      setLoadingAlerts(false);
+      if (!signal.aborted) {
+        setLoadingAlerts(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    fetchAlerts(filters);
+    const controller = new AbortController();
+    fetchAlerts(filters, controller.signal);
+    return () => controller.abort();
   }, [filters, fetchAlerts]);
 
   const handleResetFilters = () => {
@@ -91,10 +99,17 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
-              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              PostGIS Live · {alerts.length} Polygons
-            </div>
+            {apiError ? (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-medium">
+                <div className="w-2 h-2 rounded-full bg-rose-400" />
+                API Offline
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
+                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                PostGIS Live · {alerts.length} Polygons
+              </div>
+            )}
           </div>
         </header>
 
@@ -184,6 +199,7 @@ export default function Home() {
             <AlertConsole
               alerts={alerts}
               loading={loadingAlerts}
+              error={apiError}
               selectedAlertId={selectedAlertId}
               onSelectAlert={setSelectedAlertId}
             />
@@ -195,7 +211,7 @@ export default function Home() {
 
         <footer className="text-xs text-slate-500 flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-800/60">
           <span>
-            Data source: INPE / TerraBrasilis (DETER &amp; PRODES) — CC BY-SA 4.0 / CC BY 4.0.
+            Data source: INPE / TerraBrasilis (DETER &amp; PRODES) — CC BY-SA 4.0 (Assis et al., 2019).
           </span>
           <span>
             INPE alerts quantify vegetation cover changes and do not assess legal status.

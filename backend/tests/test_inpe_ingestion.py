@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from psycopg2.extensions import connection as PgConnection
 
 from db import fetch_all, fetch_one
-from ingest_inpe import ingest_geojson_file
+from ingest_inpe import ingest_geojson_file, normalize_feature, upsert_alerts
 
 SAMPLE_GEOJSON = Path(__file__).resolve().parents[2] / "database" / "inpe_sample_alerts.geojson"
 
 
 def test_inpe_ingestion_loads_real_deter_and_prodes_polygons_idempotently(pg_conn: PgConnection) -> None:
-    """LAF-73 terrapulse-agente (1): idempotent PostGIS ingestion of real INPE DETER/PRODES polygons."""
+    """Idempotent PostGIS ingestion of real INPE DETER/PRODES polygons with valid WGS84 geometries."""
     with pg_conn.cursor() as cur:
         cur.execute("TRUNCATE TABLE inpe_alerts RESTART IDENTITY CASCADE;")
     pg_conn.commit()
@@ -46,3 +47,41 @@ def test_inpe_ingestion_loads_real_deter_and_prodes_polygons_idempotently(pg_con
         for row in fetch_all(pg_conn, "SELECT source, COUNT(*) AS cnt FROM inpe_alerts GROUP BY source;")
     }
     assert by_source == {"DETER": 30, "PRODES": 15}
+
+    severities = {
+        row["severity"]: int(row["cnt"])
+        for row in fetch_all(pg_conn, "SELECT severity, COUNT(*) AS cnt FROM inpe_alerts GROUP BY severity;")
+    }
+    assert set(severities.keys()) == {"Low", "Medium", "High", "Critical"}
+
+
+def test_deter_gid_rename_from_curr_to_hist_does_not_duplicate(pg_conn: PgConnection) -> None:
+    """Re-ingesting a DETER alert after INPE archives gid *_curr -> *_hist updates in place without duplicating."""
+    payload = json.loads(SAMPLE_GEOJSON.read_text(encoding="utf-8"))
+    deter_feature = next(f for f in payload["features"] if f["properties"].get("_source") == "DETER")
+
+    archived_feature = json.loads(json.dumps(deter_feature))
+    original_gid = str(archived_feature["properties"]["gid"])
+    archived_gid = (
+        original_gid.replace("_curr", "_hist") if "_curr" in original_gid else f"{original_gid}_hist"
+    )
+    archived_feature["properties"]["gid"] = archived_gid
+
+    rec = normalize_feature(archived_feature)
+    assert rec is not None
+
+    stats = upsert_alerts(pg_conn, [rec])
+    assert stats.inserted == 0
+    assert stats.updated == 1
+
+    count_row = fetch_one(pg_conn, "SELECT COUNT(*) AS cnt FROM inpe_alerts;")
+    assert count_row is not None
+    assert count_row["cnt"] == 45
+
+    updated_row = fetch_one(
+        pg_conn,
+        "SELECT external_id FROM inpe_alerts WHERE source = 'DETER' AND dedup_key = %s;",
+        (rec.dedup_key,),
+    )
+    assert updated_row is not None
+    assert updated_row["external_id"] == archived_gid

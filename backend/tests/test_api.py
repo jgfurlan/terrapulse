@@ -7,7 +7,7 @@ from config import parse_cors_origins
 
 
 def test_alerts_filter_by_state_source_and_date(api_client: TestClient) -> None:
-    """LAF-73 terrapulse-agente (1): FastAPI queries real INPE alerts by area and date."""
+    """FastAPI queries real INPE alerts by state, source, and date range."""
     res = api_client.get(
         "/api/alerts",
         params={"state": "PA", "source": "DETER", "start_date": "2026-05-01", "end_date": "2026-06-30"},
@@ -31,7 +31,7 @@ def test_alerts_filter_by_state_source_and_date(api_client: TestClient) -> None:
 
 
 def test_alerts_spatial_bbox_and_geojson_endpoint(api_client: TestClient) -> None:
-    """LAF-73 terrapulse-agente (1): spatial PostGIS bbox filtering and GeoJSON polygon output."""
+    """Spatial PostGIS bbox filtering returns valid GeoJSON FeatureCollection polygons."""
     all_res = api_client.get("/api/alerts", params={"limit": 5})
     assert all_res.status_code == 200
     first = all_res.json()[0]
@@ -47,7 +47,7 @@ def test_alerts_spatial_bbox_and_geojson_endpoint(api_client: TestClient) -> Non
 
 
 def test_alerts_summary_and_areas_endpoints(api_client: TestClient) -> None:
-    """LAF-73 terrapulse-agente (1): dashboard summary and NDVI areas reflect PostGIS rows."""
+    """Dashboard summary and regional areas endpoints reflect live PostGIS rows."""
     summary_res = api_client.get("/api/alerts/summary")
     assert summary_res.status_code == 200
     summary = summary_res.json()
@@ -62,7 +62,7 @@ def test_alerts_summary_and_areas_endpoints(api_client: TestClient) -> None:
 
 
 def test_cors_rejects_wildcard_with_credentials_and_allows_explicit_origin(api_client: TestClient) -> None:
-    """LAF-73 terrapulse-agente (3): CORS must not combine wildcard '*' with allow_credentials=True."""
+    """CORS must reject wildcard '*' with allow_credentials=True and allow only explicit origins."""
     with pytest.raises(ValueError, match="Wildcard"):
         parse_cors_origins("*")
 

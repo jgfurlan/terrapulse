@@ -38,6 +38,14 @@ INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
 CITATION_PATTERN = re.compile(r"\[#(\d+)\]")
 
 
+class LLMProviderError(RuntimeError):
+    """Raised when the configured LLM provider fails; trace is persisted before raising."""
+
+    def __init__(self, message: str, trace_id: str) -> None:
+        super().__init__(message)
+        self.trace_id = trace_id
+
+
 class AlertCitation(BaseModel):
     id: int
     source: str
@@ -191,21 +199,43 @@ def run_agent(
     tool_traces: list[ToolCallTrace] = []
     final_text = ""
 
+    truncated = False
     for _ in range(max_rounds):
-        response = client.complete(SYSTEM_PROMPT, messages, TOOL_DEFINITIONS)
+        try:
+            response = client.complete(SYSTEM_PROMPT, messages, TOOL_DEFINITIONS)
+        except Exception as exc:
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            error_msg = f"LLM provider {client.provider} failed: {type(exc).__name__}"
+            _persist_trace(
+                conn,
+                trace_id=trace_id,
+                question=clean_question,
+                provider=client.provider,
+                model=client.model,
+                tool_calls=tool_traces,
+                cited_ids=[],
+                reply=error_msg,
+                status="llm_error",
+                latency_ms=latency_ms,
+            )
+            raise LLMProviderError(error_msg, trace_id=trace_id) from exc
+
+        if response.stop_reason == "max_tokens":
+            truncated = True
         if not response.tool_calls:
             final_text = response.text
             break
 
-        messages.append(
-            {
-                "role": "assistant",
-                "content": response.text,
-                "tool_calls": [
-                    {"id": tc.id, "name": tc.name, "arguments": tc.arguments} for tc in response.tool_calls
-                ],
-            }
-        )
+        assistant_msg: dict[str, Any] = {
+            "role": "assistant",
+            "content": response.text,
+            "tool_calls": [
+                {"id": tc.id, "name": tc.name, "arguments": tc.arguments} for tc in response.tool_calls
+            ],
+        }
+        if response.raw_content:
+            assistant_msg["raw_content"] = response.raw_content
+        messages.append(assistant_msg)
 
         for tc in response.tool_calls:
             try:
@@ -236,6 +266,8 @@ def run_agent(
 
     if not final_text:
         final_text = "I could not complete the geospatial analysis within the allowed tool rounds."
+    elif truncated:
+        final_text = f"{final_text}\n\n[Response truncated at max_tokens limit.]"
 
     grounded_reply, citations = _extract_grounded_citations(final_text, observed_alerts)
     latency_ms = int((time.perf_counter() - started) * 1000)

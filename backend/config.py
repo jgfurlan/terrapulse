@@ -70,7 +70,7 @@ def get_settings() -> Settings:
         cors_origins=parse_cors_origins(os.getenv("CORS_ORIGINS")),
         llm_provider=provider,
         anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
-        anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-20250514"),
+        anthropic_model=os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5"),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "llama3.1:8b"),
         auto_seed_inpe=os.getenv("AUTO_SEED_INPE", "true").strip().lower() in {"1", "true", "yes"},

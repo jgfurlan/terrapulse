@@ -1,15 +1,13 @@
 from __future__ import annotations
 
 import json
-import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
 import httpx
 
 from config import Settings
-from tools import TOOL_DEFINITIONS
 
 
 @dataclass(frozen=True)
@@ -24,6 +22,7 @@ class LLMResponse:
     text: str
     tool_calls: list[LLMToolCall]
     stop_reason: str
+    raw_content: list[Any] = field(default_factory=list)
 
 
 class LLMClient(Protocol):
@@ -64,19 +63,23 @@ class AnthropicLLMClient:
             if role == "user":
                 anthropic_messages.append({"role": "user", "content": msg["content"]})
             elif role == "assistant":
-                blocks: list[dict[str, Any]] = []
-                if msg.get("content"):
-                    blocks.append({"type": "text", "text": msg["content"]})
-                for tc in msg.get("tool_calls", []):
-                    blocks.append(
-                        {
-                            "type": "tool_use",
-                            "id": tc["id"],
-                            "name": tc["name"],
-                            "input": tc["arguments"],
-                        }
-                    )
-                anthropic_messages.append({"role": "assistant", "content": blocks})
+                # Pass unmodified response.content blocks back so thinking blocks stay intact.
+                if msg.get("raw_content"):
+                    anthropic_messages.append({"role": "assistant", "content": msg["raw_content"]})
+                else:
+                    blocks: list[dict[str, Any]] = []
+                    if msg.get("content"):
+                        blocks.append({"type": "text", "text": msg["content"]})
+                    for tc in msg.get("tool_calls", []):
+                        blocks.append(
+                            {
+                                "type": "tool_use",
+                                "id": tc["id"],
+                                "name": tc["name"],
+                                "input": tc["arguments"],
+                            }
+                        )
+                    anthropic_messages.append({"role": "assistant", "content": blocks})
             elif role == "tool":
                 anthropic_messages.append(
                     {
@@ -93,7 +96,7 @@ class AnthropicLLMClient:
 
         response = self._client.messages.create(
             model=self.model,
-            max_tokens=1024,
+            max_tokens=4096,
             system=system_prompt,
             tools=tools,  # type: ignore[arg-type]
             messages=anthropic_messages,  # type: ignore[arg-type]
@@ -101,7 +104,8 @@ class AnthropicLLMClient:
 
         text_parts: list[str] = []
         tool_calls: list[LLMToolCall] = []
-        for block in response.content:
+        raw_content = list(response.content)
+        for block in raw_content:
             if block.type == "text":
                 text_parts.append(block.text)
             elif block.type == "tool_use":
@@ -117,6 +121,7 @@ class AnthropicLLMClient:
             text="\n".join(text_parts).strip(),
             tool_calls=tool_calls,
             stop_reason=str(response.stop_reason or "end_turn"),
+            raw_content=raw_content,
         )
 
 
@@ -198,14 +203,15 @@ DEFAULT_CASSETTES_PATH = Path(__file__).resolve().parent / "evals" / "recorded_r
 
 
 class ReplayLLMClient:
-    """Deterministic cassette client for CI benchmark evals and offline demos.
+    """Deterministic scripted-cassette client for CI benchmark evals and offline demos.
 
-    Replays recorded tool-call plans so the real PostGIS tools still execute live,
-    then formats grounded responses citing the actual alert IDs returned by PostGIS.
+    Executes only the scripted benchmark tool-call plans stored in recorded_responses.json
+    against live PostGIS and formats grounded replies from tool outputs. Free-form questions
+    require LLM_PROVIDER=anthropic or LLM_PROVIDER=ollama.
     """
 
     provider = "replay"
-    model = "recorded-cassette-v1"
+    model = "scripted-cassette-v1"
 
     def __init__(self, cassettes_path: Path | None = None) -> None:
         path = cassettes_path or DEFAULT_CASSETTES_PATH
@@ -220,42 +226,6 @@ class ReplayLLMClient:
             if str(case.get("question", "")).strip().lower() == normalized:
                 return case
         return None
-
-    def _infer_tool_calls(self, question: str) -> list[LLMToolCall]:
-        lower = question.lower()
-        state_match = re.search(r"\b(am|pa|mt|ro|ma|ms|mg|to)\b", lower)
-        state = state_match.group(1).upper() if state_match else None
-        source = "PRODES" if "prodes" in lower else ("DETER" if "deter" in lower else None)
-
-        id_match = re.search(r"(?:alert|alerta)\s*#?(\d+)", lower)
-        if id_match:
-            return [
-                LLMToolCall(
-                    id="replay-1",
-                    name="get_alert_by_id",
-                    arguments={"alert_id": int(id_match.group(1))},
-                )
-            ]
-
-        if "ndvi" in lower and "alert" not in lower and "deter" not in lower and "prodes" not in lower:
-            return [LLMToolCall(id="replay-1", name="get_biome_areas", arguments={})]
-
-        if "summary" in lower or "resumo" in lower or "total" in lower or "compare" in lower:
-            args: dict[str, Any] = {}
-            if state:
-                args["state"] = state
-            if source:
-                args["source"] = source
-            return [LLMToolCall(id="replay-1", name="summarize_alerts_by_area", arguments=args)]
-
-        search_args: dict[str, Any] = {"limit": 5}
-        if state:
-            search_args["state"] = state
-        if source:
-            search_args["source"] = source
-        if "critical" in lower or "crítico" in lower or "critico" in lower:
-            search_args["severity"] = "Critical"
-        return [LLMToolCall(id="replay-1", name="search_alerts", arguments=search_args)]
 
     def complete(
         self,
@@ -280,7 +250,13 @@ class ReplayLLMClient:
                 ]
                 return LLMResponse(text="", tool_calls=calls, stop_reason="tool_use")
             return LLMResponse(
-                text="", tool_calls=self._infer_tool_calls(user_question), stop_reason="tool_use"
+                text=(
+                    "Offline replay mode only runs the scripted benchmark questions. "
+                    "Set LLM_PROVIDER=anthropic (with ANTHROPIC_API_KEY) or LLM_PROVIDER=ollama "
+                    "in backend/.env for free-form geospatial questions."
+                ),
+                tool_calls=[],
+                stop_reason="end_turn",
             )
 
         lines: list[str] = []
@@ -328,7 +304,7 @@ class ReplayLLMClient:
             elif "areas" in result:
                 areas = result["areas"]
                 summary = ", ".join(f"{a['region_code']} ({a['ndvi_value']:.2f})" for a in areas)
-                lines.append(f"Monitored regional NDVI values: {summary}.")
+                lines.append(f"Illustrative seeded NDVI baselines (not live satellite readings): {summary}.")
 
         return LLMResponse(text="\n".join(lines), tool_calls=[], stop_reason="end_turn")
 
@@ -354,6 +330,5 @@ __all__ = [
     "LLMToolCall",
     "OllamaLLMClient",
     "ReplayLLMClient",
-    "TOOL_DEFINITIONS",
     "build_llm_client",
 ]

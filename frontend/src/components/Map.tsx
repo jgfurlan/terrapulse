@@ -12,6 +12,7 @@ import {
 import type { PathOptions } from 'leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { formatInpeClass } from '@/lib/inpeLabels';
 import type { InpeAlert } from '@/types/terrapulse';
 
 interface MapProps {
@@ -26,6 +27,42 @@ const SEVERITY_COLORS: Record<InpeAlert['severity'], string> = {
   Medium: '#f59e0b',
   Low: '#38bdf8',
 };
+
+function buildSafePopupNode(props: {
+  id: number;
+  source: string;
+  classname: string;
+  severity: string;
+  municipality: string | null;
+  state: string;
+  area_km2: number;
+  view_date: string;
+}): HTMLElement {
+  const container = document.createElement('div');
+  container.style.color = '#f1f5f9';
+  container.style.fontSize = '12px';
+  container.style.lineHeight = '1.45';
+
+  const heading = document.createElement('strong');
+  heading.textContent = `Alert #${props.id} · ${props.source}`;
+  container.appendChild(heading);
+
+  const classLine = document.createElement('div');
+  classLine.title = props.classname;
+  classLine.textContent = `${formatInpeClass(props.classname)} (${props.severity})`;
+  container.appendChild(classLine);
+
+  const locLine = document.createElement('div');
+  const loc = props.municipality ? `${props.municipality}, ${props.state}` : props.state;
+  locLine.textContent = `${loc} · ${Number(props.area_km2).toFixed(3)} km²`;
+  container.appendChild(locLine);
+
+  const dateLine = document.createElement('div');
+  dateLine.textContent = `Observed: ${props.view_date}`;
+  container.appendChild(dateLine);
+
+  return container;
+}
 
 function MapViewportController({
   alerts,
@@ -81,12 +118,16 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
     [alerts]
   );
 
+  // Key only on the alert set (never selectedAlertId) so clicking a polygon updates style
+  // without remounting the GeoJSON layer and closing its popup.
   const geoJsonKey = useMemo(
-    () => `${alerts.map((a) => a.id).join(',')}-${selectedAlertId ?? 'none'}`,
-    [alerts, selectedAlertId]
+    () => alerts.map((a) => a.id).join(','),
+    [alerts]
   );
 
-  const styleFeature = (feature: { properties?: { id?: number; severity?: InpeAlert['severity'] } } | undefined): PathOptions => {
+  const styleFeature = (
+    feature: { properties?: { id?: number; severity?: InpeAlert['severity'] } } | undefined
+  ): PathOptions => {
     const severity = feature?.properties?.severity ?? 'Medium';
     const isSelected = feature?.properties?.id === selectedAlertId;
     const color = SEVERITY_COLORS[severity];
@@ -111,7 +152,7 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
       >
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | INPE TerraBrasilis'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | INPE TerraBrasilis (CC BY-SA 4.0)'
           className="terrapulse-dark-tiles"
         />
 
@@ -125,15 +166,7 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
             onEachFeature={(feature, layer) => {
               const p = feature.properties;
               if (!p) return;
-              const loc = p.municipality ? `${p.municipality}, ${p.state}` : p.state;
-              layer.bindPopup(
-                `<div style="color:#f1f5f9;font-size:12px;line-height:1.45">
-                  <strong>Alert #${p.id} · ${p.source}</strong><br/>
-                  ${p.classname} (${p.severity})<br/>
-                  ${loc} · ${Number(p.area_km2).toFixed(3)} km²<br/>
-                  Observed: ${p.view_date}
-                </div>`
-              );
+              layer.bindPopup(() => buildSafePopupNode(p));
               layer.on('click', () => onSelectAlert(Number(p.id)));
             }}
           />
@@ -163,8 +196,8 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
                   <div className="font-bold">
                     Alert #{alert.id} · {alert.source} ({alert.biome})
                   </div>
-                  <div>
-                    {alert.classname} · {alert.severity}
+                  <div title={alert.classname}>
+                    {formatInpeClass(alert.classname)} · {alert.severity}
                   </div>
                   <div>
                     {alert.municipality ? `${alert.municipality}, ` : ''}
@@ -181,8 +214,11 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
         })}
       </MapContainer>
 
-      <div className="absolute bottom-3 left-3 z-[400] bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex items-center gap-3 pointer-events-none">
-        <span className="font-semibold text-slate-200">INPE Polygons</span>
+      <div
+        title="Severity is computed by TerraPulse from area thresholds (>=1.0, >=0.25, >=0.10 km²) and mining class; not an official INPE field."
+        className="absolute bottom-3 left-3 z-[400] bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex items-center gap-3 pointer-events-none"
+      >
+        <span className="font-semibold text-slate-200">TerraPulse Scale</span>
         {(['Critical', 'High', 'Medium', 'Low'] as const).map((level) => (
           <span key={level} className="flex items-center gap-1">
             <span

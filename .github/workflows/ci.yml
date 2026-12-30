@@ -40,10 +40,10 @@ jobs:
       - name: Mypy type check
         working-directory: backend
         run: mypy .
-      - name: Pytest with PostGIS (ingestion, API, recorded evals, SQL/prompt injection)
+      - name: Pytest with PostGIS (ingestion, API, scripted evals, SQL/prompt injection)
         working-directory: backend
         env:
-          DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/terrapulse
+          TEST_DATABASE_URL: postgresql://postgres:postgrespassword@localhost:5432/terrapulse_test
           LLM_PROVIDER: replay
         run: pytest -v
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from dataclasses import dataclass
 from datetime import date
@@ -41,6 +42,7 @@ INPE_WFS_LAYERS: dict[str, dict[str, str]] = {
 
 class InpeAlertRecord(BaseModel):
     source: Literal["DETER", "PRODES"]
+    dedup_key: str = Field(min_length=1, max_length=128)
     external_id: str = Field(min_length=1, max_length=128)
     biome: str = Field(min_length=1, max_length=32)
     state: str = Field(min_length=2, max_length=4)
@@ -64,14 +66,34 @@ class IngestStats:
 
 
 def classify_severity(classname: str, area_km2: float) -> Literal["Low", "Medium", "High", "Critical"]:
+    """TerraPulse area/class severity scale (derived locally, not an official INPE field)."""
     upper = classname.upper()
     if area_km2 >= 1.0 or "MINERACAO" in upper:
         return "Critical"
-    if area_km2 >= 0.25 or "DESMATAMENTO_CR" in upper or upper == "DESMATAMENTO":
+    if area_km2 >= 0.25:
         return "High"
     if area_km2 >= 0.10 or "DEGRADACAO" in upper or "CICATRIZ" in upper:
         return "Medium"
     return "Low"
+
+
+def compute_dedup_key(
+    source: Literal["DETER", "PRODES"],
+    external_id: str,
+    view_date: date,
+    geometry: dict[str, Any],
+) -> str:
+    """Compute a stable deduplication key.
+
+    INPE DETER renames gid suffixes when archiving alerts from *_curr to *_hist,
+    so DETER deduplicates on view_date + SHA-256 of canonical geometry while keeping
+    the latest gid in external_id for display. PRODES UUIDs are stable.
+    """
+    if source == "PRODES":
+        return external_id[:128]
+    canonical_geom = json.dumps(geometry, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    geom_hash = hashlib.sha256(canonical_geom).hexdigest()[:32]
+    return f"{view_date.isoformat()}:{geom_hash}"
 
 
 def _parse_date(raw: Any) -> date:
@@ -125,6 +147,7 @@ def normalize_feature(
     clean_props = {k: v for k, v in props.items() if not k.startswith("_")}
     return InpeAlertRecord(
         source=source,
+        dedup_key=compute_dedup_key(source, external_id, view_date, geometry),
         external_id=external_id,
         biome=biome,
         state=state[:4],
@@ -145,12 +168,12 @@ def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestS
     updated = 0
     sql = """
         INSERT INTO inpe_alerts (
-            source, external_id, biome, state, municipality,
+            source, dedup_key, external_id, biome, state, municipality,
             classname, severity, area_km2, view_date,
             satellite, sensor, geom, raw_properties
         )
         VALUES (
-            %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s,
             %s, %s, %s, %s,
             %s, %s,
             -- Extract only polygonal components (type 3) because ST_MakeValid can return
@@ -158,7 +181,8 @@ def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestS
             ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326)), 3)),
             %s::jsonb
         )
-        ON CONFLICT (source, external_id) DO UPDATE SET
+        ON CONFLICT (source, dedup_key) DO UPDATE SET
+            external_id = EXCLUDED.external_id,
             biome = EXCLUDED.biome,
             state = EXCLUDED.state,
             municipality = EXCLUDED.municipality,
@@ -179,6 +203,7 @@ def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestS
                 sql,
                 (
                     rec.source,
+                    rec.dedup_key,
                     rec.external_id,
                     rec.biome,
                     rec.state,

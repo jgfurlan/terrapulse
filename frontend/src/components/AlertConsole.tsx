@@ -1,11 +1,13 @@
 'use client';
 
 import { AlertCircle, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
+import { formatInpeClass } from '@/lib/inpeLabels';
 import type { InpeAlert } from '@/types/terrapulse';
 
 interface AlertConsoleProps {
   alerts: InpeAlert[];
   loading: boolean;
+  error: string | null;
   selectedAlertId: number | null;
   onSelectAlert: (alertId: number) => void;
 }
@@ -20,6 +22,7 @@ const severityConfig = {
 export default function AlertConsole({
   alerts,
   loading,
+  error,
   selectedAlertId,
   onSelectAlert,
 }: AlertConsoleProps) {
@@ -46,6 +49,13 @@ export default function AlertConsole({
               <div key={i} className="h-20 bg-slate-800/50 rounded-xl" />
             ))}
           </div>
+        ) : error ? (
+          <div
+            role="alert"
+            className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs leading-relaxed"
+          >
+            {error}
+          </div>
         ) : alerts.length === 0 ? (
           <div className="text-center text-slate-500 py-10 text-sm">
             No INPE alerts match the current filters.
@@ -55,6 +65,7 @@ export default function AlertConsole({
             const config = severityConfig[alert.severity];
             const Icon = config.icon;
             const isSelected = alert.id === selectedAlertId;
+            const classLabel = formatInpeClass(alert.classname);
 
             return (
               <button
@@ -76,8 +87,11 @@ export default function AlertConsole({
                       </span>
                       <span className="text-[11px] text-slate-400 font-mono">{alert.view_date}</span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-200 font-medium truncate">
-                      {alert.classname} — {alert.area_km2.toFixed(3)} km²
+                    <p
+                      title={alert.classname}
+                      className="mt-1 text-xs text-slate-200 font-medium truncate"
+                    >
+                      {classLabel} — {alert.area_km2.toFixed(3)} km²
                     </p>
                     <p className="text-[11px] text-slate-400 truncate">
                       {alert.municipality ? `${alert.municipality} · ` : ''}

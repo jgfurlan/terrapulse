@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS ChatMessages (
 CREATE TABLE IF NOT EXISTS inpe_alerts (
     id SERIAL PRIMARY KEY,
     source VARCHAR(16) NOT NULL CHECK (source IN ('DETER', 'PRODES')),
+    dedup_key VARCHAR(128) NOT NULL,
     external_id VARCHAR(128) NOT NULL,
     biome VARCHAR(32) NOT NULL,
     state VARCHAR(4) NOT NULL,
@@ -69,7 +70,7 @@ CREATE TABLE IF NOT EXISTS inpe_alerts (
     geom GEOMETRY(MultiPolygon, 4326) NOT NULL,
     raw_properties JSONB NOT NULL DEFAULT '{}'::jsonb,
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (source, external_id)
+    UNIQUE (source, dedup_key)
 );
 
 CREATE INDEX IF NOT EXISTS idx_inpe_alerts_geom ON inpe_alerts USING GIST (geom);

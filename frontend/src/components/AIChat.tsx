@@ -236,7 +236,7 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
         )}
       </div>
 
-      <div className="px-3 pb-2 flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar">
+      <div className="px-3 pb-2 flex flex-wrap gap-1.5 max-h-36 lg:max-h-none overflow-y-auto custom-scrollbar">
         {samplePrompts.map((prompt) => (
           <button
             key={prompt}
@@ -260,7 +260,7 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
             onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
             placeholder={
               isStaticMode
-                ? 'Select a recorded query above (replay only)...'
+                ? 'Pick a question above'
                 : 'Ask about DETER/PRODES alerts...'
             }
             className="flex-1 bg-slate-800/50 border border-slate-700/50 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all placeholder:text-slate-500"

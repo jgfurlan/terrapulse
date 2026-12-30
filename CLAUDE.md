@@ -34,7 +34,7 @@ cd backend
 pip install -r requirements-dev.txt
 ruff check .
 mypy .
-DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/terrapulse_test LLM_PROVIDER=replay pytest -v
+TEST_DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/terrapulse_test LLM_PROVIDER=replay pytest -v
 ```
 
 ### Key Backend Modules

@@ -201,6 +201,24 @@ class OllamaLLMClient:
 
 DEFAULT_CASSETTES_PATH = Path(__file__).resolve().parent / "evals" / "recorded_responses.json"
 
+INPE_CLASS_LABELS: dict[str, str] = {
+    "DESMATAMENTO_CR": "Clear-cut deforestation",
+    "DESMATAMENTO_VEG": "Vegetation suppression",
+    "DESMATAMENTO": "Deforestation",
+    "MINERACAO": "Mining",
+    "DEGRADACAO": "Forest degradation",
+    "CICATRIZ_DE_QUEIMADA": "Fire scar",
+    "CS_DESORDENADO": "Selective logging (disordered)",
+    "CS_GEOMETRICO": "Selective logging (geometric)",
+}
+
+
+def format_inpe_class(raw_code: str) -> str:
+    label = INPE_CLASS_LABELS.get(raw_code.upper())
+    if label:
+        return f"{label} ({raw_code})"
+    return raw_code
+
 
 class ReplayLLMClient:
     """Deterministic scripted-cassette client for CI benchmark evals and offline demos.
@@ -270,7 +288,7 @@ class ReplayLLMClient:
                     for a in alerts[:5]:
                         loc = f"{a['municipality']}, {a['state']}" if a.get("municipality") else a["state"]
                         lines.append(
-                            f"- [#{a['id']}] {a['source']} ({a['classname']}, {a['severity']}) in {loc}: "
+                            f"- [#{a['id']}] {a['source']} ({format_inpe_class(a['classname'])}, {a['severity']}) in {loc}: "
                             f"{a['area_km2']:.3f} km² on {a['view_date']}."
                         )
             elif "groups" in result:
@@ -288,7 +306,7 @@ class ReplayLLMClient:
                     for a in top_alerts[:3]:
                         lines.append(
                             f"- Top alert [#{a['id']}] ({a['source']}, {a['state']}): "
-                            f"{a['area_km2']:.3f} km² ({a['classname']}, {a['view_date']})."
+                            f"{a['area_km2']:.3f} km² ({format_inpe_class(a['classname'])}, {a['view_date']})."
                         )
             elif "alert" in result:
                 a = result["alert"]
@@ -297,7 +315,7 @@ class ReplayLLMClient:
                 else:
                     loc = f"{a['municipality']}, {a['state']}" if a.get("municipality") else a["state"]
                     lines.append(
-                        f"Alert [#{a['id']}] is an INPE {a['source']} {a['classname']} record "
+                        f"Alert [#{a['id']}] is an INPE {a['source']} {format_inpe_class(a['classname'])} record "
                         f"({a['severity']}) in {loc}, covering {a['area_km2']:.3f} km² "
                         f"observed on {a['view_date']} via {a.get('satellite') or 'INPE'}."
                     )

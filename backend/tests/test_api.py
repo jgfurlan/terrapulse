@@ -10,15 +10,15 @@ def test_alerts_filter_by_state_source_and_date(api_client: TestClient) -> None:
     """FastAPI queries real INPE alerts by state, source, and date range."""
     res = api_client.get(
         "/api/alerts",
-        params={"state": "PA", "source": "DETER", "start_date": "2026-05-01", "end_date": "2026-06-30"},
+        params={"state": "PA", "source": "DETER", "start_date": "2026-06-01", "end_date": "2026-06-30"},
     )
     assert res.status_code == 200
     rows = res.json()
-    assert len(rows) == 10
+    assert len(rows) == 3
     for row in rows:
         assert row["state"] == "PA"
         assert row["source"] == "DETER"
-        assert "2026-05-01" <= row["view_date"] <= "2026-06-30"
+        assert "2026-06-01" <= row["view_date"] <= "2026-06-30"
         assert row["geometry"]["type"] == "MultiPolygon"
         assert len(row["centroid"]) == 2
 

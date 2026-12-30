@@ -84,7 +84,12 @@ export default function Dashboard({ summary }: DashboardProps) {
       </div>
 
       <div className="col-span-1 md:col-span-4 bg-slate-900/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-5 shadow-2xl">
-        <h2 className="text-base font-semibold text-slate-100 mb-4">NDVI Metrics by Region</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+          <h2 className="text-base font-semibold text-slate-100">Illustrative NDVI Baselines</h2>
+          <span className="text-xs text-slate-400">
+            Seeded regional reference values (not live satellite readings)
+          </span>
+        </div>
 
         {loading ? (
           <div className="flex items-center justify-center h-20">

@@ -88,7 +88,7 @@ def test_deter_gid_rename_from_curr_to_hist_does_not_duplicate(pg_conn: PgConnec
 
 
 def test_zero_area_polygon_from_live_feed_is_skipped_not_stored_empty(pg_conn: PgConnection) -> None:
-    """Live proof found a PRODES polygon that repairs to an empty geometry and crashed /api/alerts centroids."""
+    """A zero-area polygon that repairs to an empty geometry is skipped, not stored."""
     with pg_conn.cursor() as cur:
         cur.execute("TRUNCATE TABLE inpe_alerts RESTART IDENTITY CASCADE;")
     pg_conn.commit()

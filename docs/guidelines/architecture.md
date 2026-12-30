@@ -5,7 +5,7 @@ TerraPulse uses a modern, containerized three-tier architecture orchestrated via
 
 ### 1. Frontend (`/frontend`)
 - **Framework**: Next.js 15
-- **Role**: Serves the user interface including the Map, Dashboard, Alerts, and AI Chat.
+- **Role**: Serves the user interface as one full-screen spatial console: the Map, a command bar with filters and KPIs, the Alert Console with its Technical Inspector, and the AI Chat.
 - **Communication**: Fetches data from the backend via REST API (`NEXT_PUBLIC_API_URL=http://localhost:8000`).
 - **Container**: `terrapulse_frontend` running on port `3000`.
 

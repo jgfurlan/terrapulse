@@ -2,10 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Filter, RotateCcw } from 'lucide-react';
-import Dashboard from '@/components/Dashboard';
-import AlertConsole from '@/components/AlertConsole';
 import AIChat from '@/components/AIChat';
+import AlertConsole from '@/components/AlertConsole';
+import CommandBar from '@/components/CommandBar';
+import { DEFAULT_BASEMAP } from '@/lib/basemaps';
+import {
+  buildDatePresets,
+  computeTelemetry,
+  countActiveFilters,
+  formatPolygonCount,
+} from '@/lib/spatialUi';
 import {
   computeAlertSummary,
   filterAlerts,
@@ -18,6 +24,8 @@ const Map = dynamic(() => import('@/components/Map'), { ssr: false });
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 const IS_STATIC_MODE = process.env.NEXT_PUBLIC_STATIC_MODE === 'true';
+const CUSTOM_DATES = 'custom';
+const FALLBACK_BIOMES = ['Amazon', 'Cerrado'];
 
 const INITIAL_FILTERS: AlertFilters = {
   state: '',
@@ -32,13 +40,18 @@ const STATIC_ALERTS = IS_STATIC_MODE ? getStaticAlerts() : [];
 const STATIC_AREAS = IS_STATIC_MODE ? getStaticAreas() : undefined;
 const STATIC_SUMMARY = IS_STATIC_MODE ? computeAlertSummary(STATIC_ALERTS) : null;
 
+type DockTab = 'alerts' | 'chat';
+
 export default function Home() {
   const [filters, setFilters] = useState<AlertFilters>(INITIAL_FILTERS);
+  const [customDates, setCustomDates] = useState(false);
   const [remoteAlerts, setRemoteAlerts] = useState<InpeAlert[]>([]);
   const [remoteSummary, setRemoteSummary] = useState<AlertSummary | null>(null);
   const [loadingAlerts, setLoadingAlerts] = useState(!IS_STATIC_MODE);
   const [apiError, setApiError] = useState<string | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
+  const [dockOpen, setDockOpen] = useState(true);
+  const [dockTab, setDockTab] = useState<DockTab>('alerts');
 
   useEffect(() => {
     if (IS_STATIC_MODE) return;
@@ -92,238 +105,165 @@ export default function Home() {
   );
 
   const summary = IS_STATIC_MODE ? STATIC_SUMMARY : remoteSummary;
-
-  const handleResetFilters = () => {
-    setFilters(INITIAL_FILTERS);
-    setSelectedAlertId(null);
-  };
-
-  const handleSelectAlertFromChat = (alertId: number) => {
-    if (IS_STATIC_MODE && !alerts.some((a) => a.id === alertId)) {
-      setFilters(INITIAL_FILTERS);
-    }
-    setSelectedAlertId(alertId);
-  };
-
-  const hasActiveFilters = Boolean(
-    filters.state ||
-      filters.biome ||
-      filters.source ||
-      filters.severity ||
-      filters.startDate ||
-      filters.endDate
+  const telemetry = useMemo(() => computeTelemetry(alerts), [alerts]);
+  const datePresets = useMemo(
+    () => buildDatePresets(summary?.min_date ?? null, summary?.max_date ?? null),
+    [summary]
   );
 
+  const selectedAlert = useMemo(
+    () => alerts.find((a) => a.id === selectedAlertId) ?? null,
+    [alerts, selectedAlertId]
+  );
+
+  const hasActiveFilters = countActiveFilters(filters) > 0;
+  const totalAlerts = summary?.total_alerts ?? null;
+  const subsetOf =
+    totalAlerts !== null && (hasActiveFilters || alerts.length < totalAlerts) ? totalAlerts : null;
+
+  // A new filter set frames its own alerts, so a selection from the previous set is dropped.
+  const handleFilterChange = useCallback((patch: Partial<AlertFilters>) => {
+    setFilters((prev) => ({ ...prev, ...patch }));
+    setSelectedAlertId(null);
+  }, []);
+
+  const handleDateChoice = useCallback(
+    (choice: string) => {
+      if (choice === CUSTOM_DATES) {
+        setCustomDates(true);
+        return;
+      }
+      const preset = datePresets.find((p) => p.id === choice);
+      setCustomDates(false);
+      handleFilterChange({
+        startDate: preset?.startDate ?? '',
+        endDate: preset?.endDate ?? '',
+      });
+    },
+    [datePresets, handleFilterChange]
+  );
+
+  const resetFilters = useCallback(() => {
+    setFilters(INITIAL_FILTERS);
+    setCustomDates(false);
+  }, []);
+
+  const handleReset = useCallback(() => {
+    resetFilters();
+    setSelectedAlertId(null);
+  }, [resetFilters]);
+
+  const handleClearSelection = useCallback(() => setSelectedAlertId(null), []);
+
+  const handleSelectAlert = useCallback((alertId: number) => setSelectedAlertId(alertId), []);
+
+  const handleSelectAlertFromChat = useCallback(
+    (alertId: number) => {
+      // A cited alert hidden by the active filters would otherwise select nothing on the map.
+      if (!alerts.some((a) => a.id === alertId)) resetFilters();
+      setSelectedAlertId(alertId);
+      setDockTab('alerts');
+    },
+    [alerts, resetFilters]
+  );
+
+  const polygonCount = formatPolygonCount(alerts.length, totalAlerts, hasActiveFilters);
+  const modeLabel = IS_STATIC_MODE
+    ? `Static Demo · ${polygonCount}`
+    : apiError
+      ? 'API Offline'
+      : loadingAlerts && alerts.length === 0
+        ? 'PostGIS Live · Loading…'
+        : `PostGIS Live · ${polygonCount}`;
+
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-6 font-sans selection:bg-emerald-500/30">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-slate-950 -z-10" />
+    <div
+      className="tp-app"
+      data-mode={IS_STATIC_MODE ? 'static' : 'live'}
+      data-dock={dockOpen ? 'open' : 'closed'}
+      data-tab={dockTab}
+    >
+      <div className="tp-work">
+        <CommandBar
+          modeLabel={modeLabel}
+          status={apiError ? 'offline' : 'ok'}
+          filters={filters}
+          customDates={customDates}
+          states={summary?.states ?? []}
+          biomes={summary?.biomes ?? FALLBACK_BIOMES}
+          datePresets={datePresets}
+          telemetry={telemetry}
+          subsetOf={subsetOf}
+          staticAreas={STATIC_AREAS}
+          dockOpen={dockOpen}
+          onFilterChange={handleFilterChange}
+          onDateChoice={handleDateChoice}
+          onReset={handleReset}
+          onToggleDock={() => setDockOpen((open) => !open)}
+        />
 
-      <div className="max-w-[1600px] mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 py-4 border-b border-slate-800/60">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 p-[1px] shadow-lg shadow-emerald-500/20">
-              <div className="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
-                <span className="font-bold text-transparent bg-clip-text bg-gradient-to-br from-emerald-400 to-cyan-400 text-xl">
-                  T
-                </span>
-              </div>
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 tracking-tight">
-                TerraPulse
-              </h1>
-              <div className="text-xs text-slate-400 font-medium tracking-wide">
-                INPE DETER / PRODES Geospatial Monitoring
-              </div>
-            </div>
+        <main className="tp-map-stage" aria-label="INPE polygon map">
+          <Map
+            alerts={alerts}
+            selectedAlertId={selectedAlertId}
+            onSelectAlert={handleSelectAlert}
+            onClearSelection={handleClearSelection}
+            initialBasemap={DEFAULT_BASEMAP}
+          />
+        </main>
+
+        <aside id="tp-dock" className="tp-dock" data-map-inset="right" aria-label="Alerts and AI agent">
+          <div className="tp-tabs" role="group" aria-label="Panel">
+            <button
+              type="button"
+              aria-pressed={dockTab === 'alerts'}
+              onClick={() => setDockTab('alerts')}
+            >
+              Alerts ({alerts.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={dockTab === 'chat'}
+              onClick={() => setDockTab('chat')}
+            >
+              {IS_STATIC_MODE ? 'AI agent · Replay' : 'AI agent'}
+            </button>
           </div>
 
-          <div className="flex items-center gap-3">
-            {IS_STATIC_MODE ? (
-              <div
-                data-testid="mode-status-badge"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm font-medium"
-              >
-                <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                Static Demo ·{' '}
-                {hasActiveFilters && summary
-                  ? `${alerts.length} of ${summary.total_alerts} Polygons`
-                  : `${alerts.length} Polygons`}
-              </div>
-            ) : apiError ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-medium">
-                <div className="w-2 h-2 rounded-full bg-rose-400" />
-                API Offline
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
-                <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                PostGIS Live · {alerts.length} Polygons
-              </div>
-            )}
-          </div>
-        </header>
-
-        <Dashboard summary={summary} staticAreas={STATIC_AREAS} />
-
-        <section
-          aria-label="Alert filters"
-          className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-4 flex flex-wrap items-end gap-3"
-        >
-          <div className="flex items-center gap-2 text-slate-300 text-sm font-medium mr-1 self-center">
-            <Filter className="w-4 h-4 text-emerald-400" />
-            <span>Filter INPE Alerts</span>
-          </div>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>State (UF)</span>
-            <select
-              aria-label="Filter by state"
-              value={filters.state}
-              onChange={(e) => setFilters((prev) => ({ ...prev, state: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            >
-              <option value="">All states</option>
-              {(summary?.states || ['AM', 'PA', 'MT', 'RO']).map((uf) => (
-                <option key={uf} value={uf}>
-                  {uf}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>Biome</span>
-            <select
-              aria-label="Filter by biome"
-              value={filters.biome}
-              onChange={(e) => setFilters((prev) => ({ ...prev, biome: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            >
-              <option value="">All biomes</option>
-              {(summary?.biomes || ['Amazon', 'Cerrado']).map((biome) => (
-                <option key={biome} value={biome}>
-                  {biome}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>Source</span>
-            <select
-              aria-label="Filter by source"
-              value={filters.source}
-              onChange={(e) => setFilters((prev) => ({ ...prev, source: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            >
-              <option value="">DETER + PRODES</option>
-              <option value="DETER">DETER</option>
-              <option value="PRODES">PRODES</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>Severity</span>
-            <select
-              aria-label="Filter by severity"
-              value={filters.severity}
-              onChange={(e) => setFilters((prev) => ({ ...prev, severity: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            >
-              <option value="">All severities</option>
-              <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>Start Date</span>
-            <input
-              aria-label="Start date"
-              type="date"
-              value={filters.startDate}
-              onChange={(e) => setFilters((prev) => ({ ...prev, startDate: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            <span>End Date</span>
-            <input
-              aria-label="End date"
-              type="date"
-              value={filters.endDate}
-              onChange={(e) => setFilters((prev) => ({ ...prev, endDate: e.target.value }))}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-sm transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset
-          </button>
-        </section>
-
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:h-[620px] items-stretch">
-          <div className="lg:col-span-2 h-[420px] lg:h-full min-h-0 overflow-hidden">
-            <Map
-              alerts={alerts}
-              selectedAlertId={selectedAlertId}
-              onSelectAlert={setSelectedAlertId}
-            />
-          </div>
-          <div className="lg:col-span-1 h-[460px] lg:h-full min-h-0 overflow-hidden">
-            <AlertConsole
-              alerts={alerts}
-              loading={loadingAlerts}
-              error={apiError}
-              selectedAlertId={selectedAlertId}
-              onSelectAlert={setSelectedAlertId}
-            />
-          </div>
-          <div className="lg:col-span-1 h-[480px] lg:h-full min-h-0 overflow-hidden">
-            <AIChat
-              onSelectAlert={handleSelectAlertFromChat}
-              isStaticMode={IS_STATIC_MODE}
-            />
-          </div>
-        </div>
-
-        <footer className="text-xs text-slate-400 flex flex-wrap justify-between gap-2 pt-3 border-t border-slate-800/60">
-          <span>
-            Data source:{' '}
-            <a
-              href="https://terrabrasilis.dpi.inpe.br/?p=1216"
-              target="_blank"
-              rel="noreferrer"
-              className="text-emerald-400 hover:underline"
-            >
-              INPE / TerraBrasilis
-            </a>{' '}
-            — DETER &amp; PRODES (
-            <a
-              href="https://creativecommons.org/licenses/by-sa/4.0/"
-              target="_blank"
-              rel="noreferrer"
-              className="text-emerald-400 hover:underline"
-            >
-              CC BY-SA 4.0
-            </a>
-            ; Assis et al., 2019, ISPRS Int. J. Geo-Inf. 8(11), 513).
-          </span>
-          <span>
-            INPE polygons quantify vegetation cover changes and do not assess legal status.
-            Severity is a TerraPulse display scale.
-          </span>
-        </footer>
+          <AlertConsole
+            alerts={alerts}
+            highCritical={telemetry.highCritical}
+            loading={loadingAlerts}
+            error={apiError}
+            selectedAlert={selectedAlert}
+            onSelectAlert={handleSelectAlert}
+            onClearSelection={handleClearSelection}
+          />
+          <AIChat
+            onSelectAlert={handleSelectAlertFromChat}
+            isStaticMode={IS_STATIC_MODE}
+            bundledAlertCount={STATIC_ALERTS.length}
+          />
+        </aside>
       </div>
-    </main>
+
+      <footer className="tp-foot">
+        <span>
+          Data source:{' '}
+          <a href="https://terrabrasilis.dpi.inpe.br/?p=1216" target="_blank" rel="noreferrer">
+            INPE / TerraBrasilis
+          </a>{' '}
+          — DETER &amp; PRODES (
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+            CC BY-SA 4.0
+          </a>
+          ; Assis et al., 2019, ISPRS Int. J. Geo-Inf. 8(11), 513).
+        </span>
+        <span>
+          INPE polygons quantify vegetation cover changes and do not assess legal status. Severity
+          is a TerraPulse display scale.
+        </span>
+      </footer>
+    </div>
   );
 }

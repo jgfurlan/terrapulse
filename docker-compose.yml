@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgis/postgis:15-3.3
@@ -12,7 +10,12 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database:/docker-entrypoint-initdb.d
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d terrapulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   backend:
@@ -22,12 +25,17 @@ services:
     container_name: terrapulse_backend
     ports:
       - "8000:8000"
+    env_file:
+      - ./backend/.env
     environment:
       - DATABASE_URL=postgresql://postgres:postgrespassword@db:5432/terrapulse
+      - INPE_SAMPLE_PATH=/database/inpe_sample_alerts.geojson
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     volumes:
       - ./backend:/app
+      - ./database:/database:ro
     restart: unless-stopped
 
   frontend:
@@ -37,6 +45,8 @@ services:
     container_name: terrapulse_frontend
     ports:
       - "3000:3000"
+    env_file:
+      - ./frontend/.env
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
     depends_on:

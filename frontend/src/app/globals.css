@@ -54,3 +54,7 @@ body {
 .leaflet-popup-content {
   margin: 12px !important;
 }
+
+.terrapulse-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(85%);
+}

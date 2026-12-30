@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "description": "Deterministic scripted tool-call cassettes for offline CI benchmark evaluation against live PostGIS INPE DETER/PRODES data (not live LLM recordings).",
+  "cases": [
+    {
+      "id": "bench-deter-para",
+      "question": "List recent DETER deforestation alerts in PA",
+      "expected_alert_ids": [2, 8, 15, 9, 11],
+      "expected_state": "PA",
+      "expected_source": "DETER",
+      "expected_result_count": 5,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "state": "PA",
+            "source": "DETER",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-prodes-mt",
+      "question": "Show PRODES alerts in MT since 2023-01-01",
+      "expected_alert_ids": [22, 29, 21],
+      "expected_state": "MT",
+      "expected_source": "PRODES",
+      "expected_result_count": 3,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "state": "MT",
+            "source": "PRODES",
+            "start_date": "2023-01-01",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-summary-amazon",
+      "question": "Summarize total INPE alert area by state and source",
+      "expected_alert_ids": [14, 37, 19],
+      "expected_result_count": 5,
+      "tool_calls": [
+        {
+          "name": "summarize_alerts_by_area",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "id": "bench-cerrado-deter",
+      "question": "Which DETER alerts were detected in the Cerrado biome?",
+      "expected_alert_ids": [43, 44, 39, 42, 45],
+      "expected_source": "DETER",
+      "expected_result_count": 5,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "biome": "Cerrado",
+            "source": "DETER",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-ndvi-areas",
+      "question": "What are the illustrative seeded NDVI baselines by monitored region?",
+      "expected_alert_ids": [],
+      "expected_result_count": 4,
+      "tool_calls": [
+        {
+          "name": "get_biome_areas",
+          "arguments": {}
+        }
+      ]
+    }
+  ]
+}

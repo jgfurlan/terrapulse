@@ -216,7 +216,7 @@ export default function Map({ alerts, selectedAlertId, onSelectAlert }: MapProps
 
       <div
         title="Severity is computed by TerraPulse from area thresholds (>=1.0, >=0.25, >=0.10 km²) and mining class; not an official INPE field."
-        className="absolute bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1"
+        className="absolute bottom-10 sm:bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 text-[11px] text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1"
       >
         <span className="font-semibold text-slate-200">Severity (TerraPulse, by area)</span>
         {(['Critical', 'High', 'Medium', 'Low'] as const).map((level) => (

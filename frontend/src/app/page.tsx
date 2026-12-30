@@ -187,15 +187,15 @@ export default function Home() {
           </button>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[620px] items-stretch">
-          <div className="lg:col-span-2 h-full min-h-0 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:h-[620px] items-stretch">
+          <div className="lg:col-span-2 h-[420px] lg:h-full min-h-0 overflow-hidden">
             <Map
               alerts={alerts}
               selectedAlertId={selectedAlertId}
               onSelectAlert={setSelectedAlertId}
             />
           </div>
-          <div className="lg:col-span-1 h-full min-h-0 overflow-hidden">
+          <div className="lg:col-span-1 h-[460px] lg:h-full min-h-0 overflow-hidden">
             <AlertConsole
               alerts={alerts}
               loading={loadingAlerts}
@@ -204,7 +204,7 @@ export default function Home() {
               onSelectAlert={setSelectedAlertId}
             />
           </div>
-          <div className="lg:col-span-1 h-full min-h-0 overflow-hidden">
+          <div className="lg:col-span-1 h-[480px] lg:h-full min-h-0 overflow-hidden">
             <AIChat onSelectAlert={setSelectedAlertId} />
           </div>
         </div>

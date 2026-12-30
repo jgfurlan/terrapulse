@@ -28,6 +28,7 @@ export interface AlertSummary {
   max_date: string | null;
   by_source: Array<{ source: string; count: number; area_km2: number }>;
   states: string[];
+  biomes?: string[];
 }
 
 export interface Area {
@@ -68,7 +69,24 @@ export interface ChatApiResponse {
 
 export interface AlertFilters {
   state: string;
+  biome: string;
   source: string;
+  severity: string;
   startDate: string;
   endDate: string;
+}
+
+export interface RecordedToolCall {
+  name: 'search_alerts' | 'get_alert_by_id' | 'summarize_alerts_by_area' | 'get_biome_areas';
+  arguments: Record<string, unknown>;
+}
+
+export interface RecordedCassette {
+  id: string;
+  question: string;
+  expected_alert_ids: number[];
+  expected_state?: string;
+  expected_source?: string;
+  expected_result_count: number;
+  tool_calls: RecordedToolCall[];
 }

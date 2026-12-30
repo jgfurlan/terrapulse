@@ -85,3 +85,26 @@ def test_deter_gid_rename_from_curr_to_hist_does_not_duplicate(pg_conn: PgConnec
     )
     assert updated_row is not None
     assert updated_row["external_id"] == archived_gid
+
+
+def test_zero_area_polygon_from_live_feed_is_skipped_not_stored_empty(pg_conn: PgConnection) -> None:
+    """Live proof found a PRODES polygon that repairs to an empty geometry and crashed /api/alerts centroids."""
+    with pg_conn.cursor() as cur:
+        cur.execute("TRUNCATE TABLE inpe_alerts RESTART IDENTITY CASCADE;")
+    pg_conn.commit()
+
+    payload = json.loads(SAMPLE_GEOJSON.read_text(encoding="utf-8"))
+    good = payload["features"][0]
+    flat = json.loads(json.dumps(good))
+    flat["properties"]["gid"] = "zero-area-1"
+    flat["properties"]["uuid"] = "zero-area-1"
+    flat["geometry"] = {"type": "Polygon", "coordinates": [[[-55.0, -8.0], [-54.9, -8.0], [-54.8, -8.0], [-55.0, -8.0]]]}
+
+    records = [r for r in (normalize_feature(good), normalize_feature(flat)) if r is not None]
+    assert len(records) == 2
+    stats = upsert_alerts(pg_conn, records)
+
+    assert (stats.inserted, stats.skipped, stats.total_processed) == (1, 1, 1)
+    row = fetch_one(pg_conn, "SELECT COUNT(*) AS n, bool_or(ST_IsEmpty(geom)) AS any_empty FROM inpe_alerts;")
+    assert row is not None
+    assert (row["n"], row["any_empty"]) == (1, False)

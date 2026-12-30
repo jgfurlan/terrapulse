@@ -166,6 +166,8 @@ def normalize_feature(
 def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestStats:
     inserted = 0
     updated = 0
+    skipped_empty = 0
+    polygon_sql = "ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(%s), 4326)), 3))"
     sql = """
         INSERT INTO inpe_alerts (
             source, dedup_key, external_id, biome, state, municipality,
@@ -199,6 +201,13 @@ def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestS
     """
     with conn.cursor() as cur:
         for rec in records:
+            # Degenerate INPE rings (zero area) collapse to an empty geometry after repair; storing
+            # one would break centroid-based reads, so they are skipped instead.
+            cur.execute(f"SELECT ST_IsEmpty({polygon_sql})", (json.dumps(rec.geometry),))
+            empty_row = cur.fetchone()
+            if empty_row and bool(empty_row[0]):
+                skipped_empty += 1
+                continue
             cur.execute(
                 sql,
                 (
@@ -227,8 +236,8 @@ def upsert_alerts(conn: PgConnection, records: list[InpeAlertRecord]) -> IngestS
     return IngestStats(
         inserted=inserted,
         updated=updated,
-        skipped=0,
-        total_processed=len(records),
+        skipped=skipped_empty,
+        total_processed=len(records) - skipped_empty,
     )
 
 
@@ -247,7 +256,7 @@ def ingest_geojson_file(conn: PgConnection, geojson_path: Path) -> IngestStats:
     return IngestStats(
         inserted=stats.inserted,
         updated=stats.updated,
-        skipped=skipped,
+        skipped=skipped + stats.skipped,
         total_processed=stats.total_processed,
     )
 

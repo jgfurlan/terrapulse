@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "description": "Recorded tool-call cassettes for deterministic CI benchmark evaluation against live PostGIS INPE DETER/PRODES data.",
+  "cases": [
+    {
+      "id": "bench-deter-para",
+      "question": "List recent DETER deforestation alerts in PA",
+      "expected_tool": "search_alerts",
+      "expect_citations": true,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "state": "PA",
+            "source": "DETER",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-prodes-mt",
+      "question": "Show PRODES alerts in MT since 2023-01-01",
+      "expected_tool": "search_alerts",
+      "expect_citations": true,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "state": "MT",
+            "source": "PRODES",
+            "start_date": "2023-01-01",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-summary-amazon",
+      "question": "Summarize total INPE alert area by state and source",
+      "expected_tool": "summarize_alerts_by_area",
+      "expect_citations": true,
+      "tool_calls": [
+        {
+          "name": "summarize_alerts_by_area",
+          "arguments": {}
+        }
+      ]
+    },
+    {
+      "id": "bench-cerrado-deter",
+      "question": "Which DETER alerts were detected in the Cerrado biome?",
+      "expected_tool": "search_alerts",
+      "expect_citations": true,
+      "tool_calls": [
+        {
+          "name": "search_alerts",
+          "arguments": {
+            "biome": "Cerrado",
+            "source": "DETER",
+            "limit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "bench-ndvi-areas",
+      "question": "What are the current NDVI metrics by monitored region?",
+      "expected_tool": "get_biome_areas",
+      "expect_citations": false,
+      "tool_calls": [
+        {
+          "name": "get_biome_areas",
+          "arguments": {}
+        }
+      ]
+    }
+  ]
+}

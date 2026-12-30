@@ -414,18 +414,26 @@ export default function Map({
         <div className="tp-map-attr" data-testid="map-attribution">
           <span>
             <span className="tp-map-attr-name">Basemap: {basemap.name} · </span>
-            {basemap.credits.map((credit, index) => (
-              <span key={credit.label}>
-                {index > 0 && ' · '}
-                {credit.href ? (
-                  <a href={credit.href} target="_blank" rel="noreferrer">
-                    {credit.label}
-                  </a>
-                ) : (
-                  credit.label
-                )}
-              </span>
-            ))}
+            {basemap.credits.map((credit, index) => {
+              const linked = credit.linkText ?? credit.label;
+              const [before, after] = credit.label.split(linked);
+              return (
+                <span key={credit.label}>
+                  {index > 0 && ' · '}
+                  {credit.href ? (
+                    <>
+                      {before}
+                      <a href={credit.href} target="_blank" rel="noreferrer">
+                        {linked}
+                      </a>
+                      {after}
+                    </>
+                  ) : (
+                    credit.label
+                  )}
+                </span>
+              );
+            })}
           </span>
           <span>INPE TerraBrasilis (CC BY-SA 4.0)</span>
         </div>

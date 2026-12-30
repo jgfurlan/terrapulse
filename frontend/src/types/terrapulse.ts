@@ -104,7 +104,8 @@ export interface Basemap {
   labelsUrl?: string;
   /** CSS treatment that brings a provider's tiles to the dark theme. */
   tone?: 'obsidian' | 'inverted';
-  credits: Array<{ label: string; href?: string }>;
+  /** `href` links the whole label, or only the words in `linkText` when it is given. */
+  credits: Array<{ label: string; href?: string; linkText?: string }>;
 }
 
 export interface Telemetry {

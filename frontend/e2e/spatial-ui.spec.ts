@@ -222,6 +222,10 @@ test.describe('laptop 1440x900', () => {
       'Basemap: Esri Dark Gray · Powered by Esri · Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community'
     );
     await expect(poweredByEsri).toHaveAttribute('href', 'https://www.esri.com/');
+    // OpenStreetMap Foundation attribution guidelines: a credit to OpenStreetMap leads to its licence.
+    const osmLicence = credits.getByRole('link', { name: /OpenStreetMap contributors$/ });
+    await expect(osmLicence).toHaveText('(c) OpenStreetMap contributors');
+    await expect(osmLicence).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     await expect(credits).toContainText('INPE TerraBrasilis (CC BY-SA 4.0)');
     await expect.poll(() => asked('/Canvas/World_Dark_Gray_Base/MapServer/tile/')).toBe(true);
 
@@ -238,6 +242,8 @@ test.describe('laptop 1440x900', () => {
     await expect(map).toHaveAttribute('data-basemap', 'osm');
     await expect(credits).toContainText('Basemap: OpenStreetMap (dark) · © OpenStreetMap contributors');
     await expect(poweredByEsri).toHaveCount(0);
+    await expect(osmLicence).toHaveText('© OpenStreetMap contributors');
+    await expect(osmLicence).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
     await expect.poll(() => asked('https://tile.openstreetmap.org/')).toBe(true);
 
     // Keyless: only the two tile hosts were asked, and no request carried a query string.

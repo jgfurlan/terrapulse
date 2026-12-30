@@ -1,10 +1,10 @@
 import type { Basemap, BasemapId } from '@/types/terrapulse';
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-const OSM_CREDIT = {
-  label: '© OpenStreetMap contributors',
-  href: 'https://www.openstreetmap.org/copyright',
-};
+// The OpenStreetMap Foundation's attribution guidelines ask that a credit to OpenStreetMap
+// make its licence clear, which a link to this page does, wherever the name appears.
+const OSM_COPYRIGHT = 'https://www.openstreetmap.org/copyright';
+const OSM_CREDIT = { label: '© OpenStreetMap contributors', href: OSM_COPYRIGHT };
 // Esri's attribution rules ask every app that uses its services to show this text, with
 // each service's data attribution beside it. The data lines below are each service's own
 // `copyrightText`, kept word for word.
@@ -26,7 +26,11 @@ export const BASEMAPS: Basemap[] = [
     tone: 'obsidian',
     credits: [
       POWERED_BY_ESRI,
-      { label: 'Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community' },
+      {
+        label: 'Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community',
+        href: OSM_COPYRIGHT,
+        linkText: '(c) OpenStreetMap contributors',
+      },
     ],
   },
   {

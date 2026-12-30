@@ -13,7 +13,7 @@ Geospatial satellite monitoring system for Brazilian biomes. Ingests public INPE
 | Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS v4, Leaflet/react-leaflet |
 | Backend | FastAPI (Python 3.11+), psycopg2, Pydantic v2, Anthropic SDK / Ollama / Replay |
 | Database | PostgreSQL 15 + PostGIS extension |
-| Infra & CI | Docker Compose, GitHub Actions (ruff, mypy, pytest + PostGIS, eslint, next build) |
+| Infra & CI | Docker Compose, GitHub Actions (ruff, mypy, pytest + PostGIS, eslint, node:test, next build, static export & GitHub Pages) |
 
 ## Running the project
 
@@ -54,7 +54,9 @@ cd frontend
 cp .env.example .env
 npm ci
 npm run lint
+npm test
 npm run build
+npm run build:static
 ```
 
 ## Key constraints

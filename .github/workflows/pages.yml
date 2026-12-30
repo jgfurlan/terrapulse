@@ -30,6 +30,9 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Verify committed static data matches source files
+        working-directory: frontend
+        run: npm run prepare:static && git diff --exit-code -- src/data
       - name: Run static data & engine tests
         working-directory: frontend
         run: npm test

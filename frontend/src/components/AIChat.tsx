@@ -36,7 +36,7 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
       id: 1,
       sender: 'ai',
       text: isStaticMode
-        ? 'Recorded replay mode: choose one of the 5 pre-recorded benchmark questions below to replay deterministic tool results from recorded_responses.json against the 45 bundled INPE polygons. No live AI model or backend is called.'
+        ? 'Pick a recorded benchmark question below to replay saved results against the bundled INPE alerts.'
         : 'I am TerraPulse AI. I query real INPE DETER/PRODES PostGIS data using safe allowlisted tools and cite every alert ID used.',
       isReplay: isStaticMode,
     },
@@ -131,12 +131,13 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
           )}
         </div>
         <div className="min-w-0">
-          <h2 className="font-semibold text-slate-100 text-sm">
-            {isStaticMode ? 'Recorded Replay Chat' : 'TerraPulse AI Agent'}
-          </h2>
+          <h2 className="font-semibold text-slate-100 text-sm">TerraPulse AI Agent</h2>
           {isStaticMode ? (
-            <p className="text-[11px] text-amber-300 flex items-center gap-1">
-              Recorded replay only · No live LLM
+            <p
+              data-testid="replay-only-notice"
+              className="text-[11px] text-amber-300 leading-snug"
+            >
+              Recorded replay only — never a live AI response
             </p>
           ) : (
             <p className="text-[11px] text-emerald-400 flex items-center gap-1">
@@ -146,18 +147,6 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
           )}
         </div>
       </div>
-
-      {isStaticMode && (
-        <div
-          role="note"
-          data-testid="replay-only-notice"
-          className="px-3.5 py-2 bg-amber-500/10 border-b border-amber-500/25 text-[11px] text-amber-200 leading-snug"
-        >
-          Pre-recorded playback from{' '}
-          <code className="font-mono text-amber-100">recorded_responses.json</code> — never a live
-          AI response.
-        </div>
-      )}
 
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
         {messages.map((msg) => (
@@ -217,7 +206,8 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
               {msg.traceId && (
                 <details className="text-[10px] text-slate-400 pt-1">
                   <summary className="cursor-pointer hover:text-slate-300">
-                    Trace {msg.traceId.slice(0, 18)} · {msg.toolCalls?.length ?? 0} tool call(s)
+                    Trace {msg.isReplay ? msg.traceId : msg.traceId.slice(0, 8)} ·{' '}
+                    {msg.toolCalls?.length ?? 0} tool call(s)
                   </summary>
                   <div className="mt-1 font-mono bg-slate-950/70 rounded p-1.5 space-y-1">
                     <div>provider: {msg.provider}</div>
@@ -246,15 +236,14 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
         )}
       </div>
 
-      <div className="px-3 pb-2 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar">
+      <div className="px-3 pb-2 flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scrollbar">
         {samplePrompts.map((prompt) => (
           <button
             key={prompt}
             type="button"
             onClick={() => sendMessage(prompt)}
             disabled={loading}
-            className="text-left text-[10px] px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-300 transition-colors truncate max-w-full"
-            title={prompt}
+            className="text-left text-[10px] leading-snug whitespace-normal px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700/60 text-slate-300 transition-colors max-w-full"
           >
             {prompt}
           </button>

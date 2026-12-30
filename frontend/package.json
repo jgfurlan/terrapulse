@@ -6,7 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "prepare:static": "node scripts/prepare-static-data.mjs",
-    "build:static": "node scripts/prepare-static-data.mjs && STATIC_EXPORT=true NEXT_PUBLIC_STATIC_MODE=true next build --turbopack",
+    "build:static": "STATIC_EXPORT=true NEXT_PUBLIC_STATIC_MODE=true next build --turbopack",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/static-engine.test.mjs"

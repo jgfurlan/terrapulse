@@ -1,19 +1,4 @@
-export const INPE_CLASS_LABELS = {
-  DESMATAMENTO_CR: 'Clear-cut deforestation',
-  DESMATAMENTO_VEG: 'Vegetation suppression',
-  DESMATAMENTO: 'Deforestation',
-  MINERACAO: 'Mining',
-  DEGRADACAO: 'Forest degradation',
-  CICATRIZ_DE_QUEIMADA: 'Fire scar',
-  CS_DESORDENADO: 'Selective logging (disordered)',
-  CS_GEOMETRICO: 'Selective logging (geometric)',
-};
-
-export function formatInpeClassWithCode(rawCode) {
-  const upper = String(rawCode || '').toUpperCase();
-  const label = INPE_CLASS_LABELS[upper];
-  return label ? `${label} (${rawCode})` : String(rawCode || '');
-}
+import { formatInpeClassWithCode } from './inpeLabelsCore.mjs';
 
 export function sortAlertsByRecency(alerts) {
   return [...alerts].sort((a, b) => {

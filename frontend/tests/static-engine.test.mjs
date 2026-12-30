@@ -65,19 +65,19 @@ test('browser filterAlerts filters accurately by state, biome, source, severity,
   assert.equal(filterAlerts(staticData.alerts, base).length, 45);
 
   const paOnly = filterAlerts(staticData.alerts, { ...base, state: 'PA' });
-  assert.ok(paOnly.length > 0 && paOnly.length < 45);
+  assert.equal(paOnly.length, 19);
   assert.ok(paOnly.every((a) => a.state === 'PA'));
 
   const cerradoOnly = filterAlerts(staticData.alerts, { ...base, biome: 'Cerrado' });
-  assert.ok(cerradoOnly.length > 0 && cerradoOnly.length < 45);
+  assert.equal(cerradoOnly.length, 10);
   assert.ok(cerradoOnly.every((a) => a.biome === 'Cerrado'));
 
   const prodesOnly = filterAlerts(staticData.alerts, { ...base, source: 'PRODES' });
-  assert.ok(prodesOnly.length > 0 && prodesOnly.length < 45);
+  assert.equal(prodesOnly.length, 15);
   assert.ok(prodesOnly.every((a) => a.source === 'PRODES'));
 
   const criticalOnly = filterAlerts(staticData.alerts, { ...base, severity: 'Critical' });
-  assert.ok(criticalOnly.length > 0 && criticalOnly.length < 45);
+  assert.equal(criticalOnly.length, 3);
   assert.ok(criticalOnly.every((a) => a.severity === 'Critical'));
 
   const dateBounded = filterAlerts(staticData.alerts, {
@@ -85,7 +85,7 @@ test('browser filterAlerts filters accurately by state, biome, source, severity,
     startDate: '2024-01-01',
     endDate: '2025-12-31',
   });
-  assert.ok(dateBounded.length > 0);
+  assert.equal(dateBounded.length, 21);
   assert.ok(dateBounded.every((a) => a.view_date >= '2024-01-01' && a.view_date <= '2025-12-31'));
 
   const combined = filterAlerts(staticData.alerts, {

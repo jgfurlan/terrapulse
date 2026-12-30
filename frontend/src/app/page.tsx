@@ -1,37 +1,51 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Filter, RotateCcw } from 'lucide-react';
 import Dashboard from '@/components/Dashboard';
 import AlertConsole from '@/components/AlertConsole';
 import AIChat from '@/components/AIChat';
+import {
+  computeAlertSummary,
+  filterAlerts,
+  getStaticAlerts,
+  getStaticAreas,
+} from '@/lib/staticEngine';
 import type { AlertFilters, AlertSummary, InpeAlert } from '@/types/terrapulse';
 
 const Map = dynamic(() => import('@/components/Map'), { ssr: false });
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const IS_STATIC_MODE = process.env.NEXT_PUBLIC_STATIC_MODE === 'true';
 
 const INITIAL_FILTERS: AlertFilters = {
   state: '',
+  biome: '',
   source: '',
+  severity: '',
   startDate: '',
   endDate: '',
 };
 
+const STATIC_ALERTS = IS_STATIC_MODE ? getStaticAlerts() : [];
+const STATIC_AREAS = IS_STATIC_MODE ? getStaticAreas() : undefined;
+const STATIC_SUMMARY = IS_STATIC_MODE ? computeAlertSummary(STATIC_ALERTS) : null;
+
 export default function Home() {
   const [filters, setFilters] = useState<AlertFilters>(INITIAL_FILTERS);
-  const [alerts, setAlerts] = useState<InpeAlert[]>([]);
-  const [summary, setSummary] = useState<AlertSummary | null>(null);
-  const [loadingAlerts, setLoadingAlerts] = useState(true);
+  const [remoteAlerts, setRemoteAlerts] = useState<InpeAlert[]>([]);
+  const [remoteSummary, setRemoteSummary] = useState<AlertSummary | null>(null);
+  const [loadingAlerts, setLoadingAlerts] = useState(!IS_STATIC_MODE);
   const [apiError, setApiError] = useState<string | null>(null);
   const [selectedAlertId, setSelectedAlertId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (IS_STATIC_MODE) return;
     fetch(`${API_BASE}/api/alerts/summary`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: AlertSummary | null) => {
-        if (data) setSummary(data);
+        if (data) setRemoteSummary(data);
       })
       .catch((err) => console.error('Failed to load alert summary:', err));
   }, []);
@@ -42,7 +56,9 @@ export default function Home() {
     try {
       const params = new URLSearchParams();
       if (activeFilters.state) params.set('state', activeFilters.state);
+      if (activeFilters.biome) params.set('biome', activeFilters.biome);
       if (activeFilters.source) params.set('source', activeFilters.source);
+      if (activeFilters.severity) params.set('severity', activeFilters.severity);
       if (activeFilters.startDate) params.set('start_date', activeFilters.startDate);
       if (activeFilters.endDate) params.set('end_date', activeFilters.endDate);
       params.set('limit', '200');
@@ -50,12 +66,12 @@ export default function Home() {
       const res = await fetch(`${API_BASE}/api/alerts?${params.toString()}`, { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: InpeAlert[] = await res.json();
-      setAlerts(data);
+      setRemoteAlerts(data);
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       console.error('Failed to load INPE alerts:', err);
       setApiError('Could not reach the TerraPulse API. Check that the backend and PostGIS are running.');
-      setAlerts([]);
+      setRemoteAlerts([]);
     } finally {
       if (!signal.aborted) {
         setLoadingAlerts(false);
@@ -64,15 +80,39 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (IS_STATIC_MODE) return;
     const controller = new AbortController();
     fetchAlerts(filters, controller.signal);
     return () => controller.abort();
   }, [filters, fetchAlerts]);
 
+  const alerts = useMemo(
+    () => (IS_STATIC_MODE ? filterAlerts(STATIC_ALERTS, filters) : remoteAlerts),
+    [filters, remoteAlerts]
+  );
+
+  const summary = IS_STATIC_MODE ? STATIC_SUMMARY : remoteSummary;
+
   const handleResetFilters = () => {
     setFilters(INITIAL_FILTERS);
     setSelectedAlertId(null);
   };
+
+  const handleSelectAlertFromChat = (alertId: number) => {
+    if (IS_STATIC_MODE && !alerts.some((a) => a.id === alertId)) {
+      setFilters(INITIAL_FILTERS);
+    }
+    setSelectedAlertId(alertId);
+  };
+
+  const hasActiveFilters = Boolean(
+    filters.state ||
+      filters.biome ||
+      filters.source ||
+      filters.severity ||
+      filters.startDate ||
+      filters.endDate
+  );
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-200 p-4 md:p-6 font-sans selection:bg-emerald-500/30">
@@ -93,13 +133,24 @@ export default function Home() {
                 TerraPulse
               </h1>
               <div className="text-xs text-slate-400 font-medium tracking-wide">
-                INPE DETER / PRODES GEOSPATIAL MONITORING &amp; AI AGENT
+                INPE DETER / PRODES Geospatial Monitoring
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {apiError ? (
+            {IS_STATIC_MODE ? (
+              <div
+                data-testid="mode-status-badge"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-sm font-medium"
+              >
+                <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                Static Demo ·{' '}
+                {hasActiveFilters && summary
+                  ? `${alerts.length} of ${summary.total_alerts} Polygons`
+                  : `${alerts.length} Polygons`}
+              </div>
+            ) : apiError ? (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm font-medium">
                 <div className="w-2 h-2 rounded-full bg-rose-400" />
                 API Offline
@@ -113,13 +164,13 @@ export default function Home() {
           </div>
         </header>
 
-        <Dashboard summary={summary} />
+        <Dashboard summary={summary} staticAreas={STATIC_AREAS} />
 
         <section
           aria-label="Alert filters"
-          className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-4 flex flex-wrap items-end gap-4"
+          className="bg-slate-900/60 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-4 flex flex-wrap items-end gap-3"
         >
-          <div className="flex items-center gap-2 text-slate-300 text-sm font-medium mr-2 self-center">
+          <div className="flex items-center gap-2 text-slate-300 text-sm font-medium mr-1 self-center">
             <Filter className="w-4 h-4 text-emerald-400" />
             <span>Filter INPE Alerts</span>
           </div>
@@ -142,6 +193,23 @@ export default function Home() {
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-slate-400">
+            <span>Biome</span>
+            <select
+              aria-label="Filter by biome"
+              value={filters.biome}
+              onChange={(e) => setFilters((prev) => ({ ...prev, biome: e.target.value }))}
+              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            >
+              <option value="">All biomes</option>
+              {(summary?.biomes || ['Amazon', 'Cerrado']).map((biome) => (
+                <option key={biome} value={biome}>
+                  {biome}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-slate-400">
             <span>Source</span>
             <select
               aria-label="Filter by source"
@@ -152,6 +220,22 @@ export default function Home() {
               <option value="">DETER + PRODES</option>
               <option value="DETER">DETER</option>
               <option value="PRODES">PRODES</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-xs text-slate-400">
+            <span>Severity</span>
+            <select
+              aria-label="Filter by severity"
+              value={filters.severity}
+              onChange={(e) => setFilters((prev) => ({ ...prev, severity: e.target.value }))}
+              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            >
+              <option value="">All severities</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
             </select>
           </label>
 
@@ -205,16 +289,38 @@ export default function Home() {
             />
           </div>
           <div className="lg:col-span-1 h-[480px] lg:h-full min-h-0 overflow-hidden">
-            <AIChat onSelectAlert={setSelectedAlertId} />
+            <AIChat
+              onSelectAlert={handleSelectAlertFromChat}
+              isStaticMode={IS_STATIC_MODE}
+            />
           </div>
         </div>
 
-        <footer className="text-xs text-slate-500 flex flex-wrap justify-between gap-2 pt-2 border-t border-slate-800/60">
+        <footer className="text-xs text-slate-400 flex flex-wrap justify-between gap-2 pt-3 border-t border-slate-800/60">
           <span>
-            Data source: INPE / TerraBrasilis (DETER &amp; PRODES) — CC BY-SA 4.0 (Assis et al., 2019).
+            Data source:{' '}
+            <a
+              href="https://terrabrasilis.dpi.inpe.br/?p=1216"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-400 hover:underline"
+            >
+              INPE / TerraBrasilis
+            </a>{' '}
+            — DETER &amp; PRODES (
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-emerald-400 hover:underline"
+            >
+              CC BY-SA 4.0
+            </a>
+            ; Assis et al., 2019, ISPRS Int. J. Geo-Inf. 8(11), 513).
           </span>
           <span>
-            INPE alerts quantify vegetation cover changes and do not assess legal status.
+            INPE polygons quantify vegetation cover changes and do not assess legal status.
+            Severity is a TerraPulse display scale.
           </span>
         </footer>
       </div>

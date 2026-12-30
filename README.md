@@ -2,6 +2,9 @@
 
 Geospatial deforestation monitoring platform and grounded AI agent for Brazilian biomes, backed by real public **INPE TerraBrasilis (DETER & PRODES)** satellite alerts in **PostGIS**.
 
+> **Live Static Demo (GitHub Pages):** https://jgfurlan.github.io/terrapulse/
+> Opens directly in the browser with **no backend and no API key** — renders all 45 bundled real INPE polygons (`database/inpe_sample_alerts.geojson`), runs area (state/biome), date, source, and severity filters in the browser, and replays only the 5 pre-recorded benchmark queries from `backend/evals/recorded_responses.json` (never a live LLM call).
+
 ![TerraPulse live demo showing INPE DETER/PRODES polygons, area/date filtering, and grounded AI citations in deterministic replay mode](docs/assets/terrapulse-demo.gif)
 
 *Demo recorded locally against live PostGIS and FastAPI using `LLM_PROVIDER=replay` (deterministic scripted benchmark tool plans, no external LLM call).*
@@ -38,7 +41,7 @@ flowchart LR
   - Supports **Anthropic API** (`LLM_PROVIDER=anthropic`, default model `claude-sonnet-5-5`), **Ollama** (`LLM_PROVIDER=ollama`), and **deterministic scripted-cassette replay** (`LLM_PROVIDER=replay`) for offline CI benchmark evaluation. In `replay` mode, tool-call plans are hand-authored for the 5 benchmark questions and responses are template-formatted from live PostGIS outputs; free-form questions require `anthropic` or `ollama`.
 - **Security & Quality Gates**:
   - Strict CORS allowlist (`CORS_ORIGINS`) rejecting wildcard `*` when `allow_credentials=True`.
-  - Automated CI running `ruff`, `mypy`, `pytest` against a dedicated `terrapulse_test` PostGIS database (ingestion idempotency including DETER `_curr` → `_hist` archival, API filters, scripted benchmark evals, SQL injection and prompt injection tests), `eslint`, and `next build`.
+  - Automated CI running `ruff`, `mypy`, `pytest` against a dedicated `terrapulse_test` PostGIS database (ingestion idempotency including DETER `_curr` → `_hist` archival, API filters, scripted benchmark evals, SQL injection and prompt injection tests), `prepare:static` sync verification, `eslint`, `npm test`, `next build`, and `build:static` (plus automated GitHub Pages deployment via `.github/workflows/pages.yml`).
 
 ## Quick Start (Docker Compose)
 
@@ -87,15 +90,26 @@ mypy .
 TEST_DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/terrapulse_test LLM_PROVIDER=replay pytest -v
 ```
 
-### Frontend (`eslint`, `next build`)
+### Frontend (`eslint`, `test`, `next build`, static export)
 
 ```bash
 cd frontend
 cp .env.example .env
 npm ci
 npm run lint
+npm test
 npm run build
 ```
+
+### Static Export Preview (No Backend Required)
+
+```bash
+cd frontend
+npm run build:static
+python3 -m http.server -d out 3000
+```
+
+Open `http://localhost:3000` to verify the static GitHub Pages bundle locally without PostGIS, FastAPI, or any API key.
 
 ## Data License & Attribution
 

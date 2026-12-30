@@ -6,21 +6,27 @@ import type { AlertSummary, Area } from '@/types/terrapulse';
 
 interface DashboardProps {
   summary: AlertSummary | null;
+  staticAreas?: Area[];
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-export default function Dashboard({ summary }: DashboardProps) {
-  const [areas, setAreas] = useState<Area[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function Dashboard({ summary, staticAreas }: DashboardProps) {
+  const [areas, setAreas] = useState<Area[]>(staticAreas ?? []);
+  const [loading, setLoading] = useState(!staticAreas);
 
   useEffect(() => {
+    if (staticAreas) {
+      setAreas(staticAreas);
+      setLoading(false);
+      return;
+    }
     fetch(`${API_BASE}/api/areas`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data: Area[]) => setAreas(data))
       .catch((err) => console.error('Failed to load areas:', err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [staticAreas]);
 
   const getNdviColor = (val: number) => {
     if (val >= 0.6) return 'text-emerald-400';

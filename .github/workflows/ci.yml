@@ -48,7 +48,7 @@ jobs:
         run: pytest -v
 
   frontend:
-    name: Frontend (eslint, next build)
+    name: Frontend (eslint, test, next build, static export)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,9 +62,20 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
+      - name: Verify committed static data matches source files
+        working-directory: frontend
+        run: npm run prepare:static && git diff --exit-code -- src/data
       - name: ESLint
         working-directory: frontend
         run: npm run lint
+      - name: Static demo unit tests
+        working-directory: frontend
+        run: npm test
       - name: Next.js production build
         working-directory: frontend
         run: npm run build
+      - name: Next.js static export build (GitHub Pages)
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_BASE_PATH: /terrapulse
+        run: npm run build:static && test -f out/index.html && test -f out/.nojekyll

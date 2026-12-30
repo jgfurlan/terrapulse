@@ -9,14 +9,14 @@
     "build:static": "STATIC_EXPORT=true NEXT_PUBLIC_STATIC_MODE=true next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/static-engine.test.mjs"
+    "test": "node --test tests/static-engine.test.mjs tests/spatial-ui.test.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "leaflet": "^1.9.4",
     "leaflet-defaulticon-compatibility": "^0.1.2",
-    "lucide-react": "^1.17.0",
     "next": "15.5.19",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^20",

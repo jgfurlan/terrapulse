@@ -90,3 +90,49 @@ export interface RecordedCassette {
   expected_result_count: number;
   tool_calls: RecordedToolCall[];
 }
+
+export type BasemapId = 'dark' | 'satellite' | 'osm';
+
+export interface Basemap {
+  id: BasemapId;
+  label: string;
+  name: string;
+  url: string;
+  subdomains?: string;
+  maxNativeZoom: number;
+  /** Transparent place-name and border tiles drawn over `url`. */
+  labelsUrl?: string;
+  /** CSS treatment that brings a provider's tiles to the dark theme. */
+  tone?: 'obsidian' | 'inverted';
+  /** `href` links the whole label, or only the words in `linkText` when it is given. */
+  credits: Array<{ label: string; href?: string; linkText?: string }>;
+}
+
+export interface Telemetry {
+  alerts: number;
+  areaKm2: number;
+  deter: number;
+  prodes: number;
+  states: number;
+  highCritical: number;
+}
+
+export interface DatePreset {
+  id: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface AlertDescription {
+  heading: string;
+  classLabel: string;
+  classCode: string;
+  location: string;
+  biome: string;
+  area: string;
+  observed: string;
+  sensor: string;
+  wfsId: string;
+  centroid: string;
+}

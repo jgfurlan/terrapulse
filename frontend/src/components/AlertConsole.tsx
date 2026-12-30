@@ -1,110 +1,108 @@
 'use client';
 
-import { AlertCircle, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import TechnicalInspector from '@/components/TechnicalInspector';
 import { formatInpeClass } from '@/lib/inpeLabels';
+import { SEVERITY_COLORS } from '@/lib/severity';
 import type { InpeAlert } from '@/types/terrapulse';
 
 interface AlertConsoleProps {
   alerts: InpeAlert[];
+  highCritical: number;
   loading: boolean;
   error: string | null;
-  selectedAlertId: number | null;
+  selectedAlert: InpeAlert | null;
   onSelectAlert: (alertId: number) => void;
+  onClearSelection: () => void;
 }
-
-const severityConfig = {
-  Low: { icon: Info, color: 'text-sky-400', bg: 'bg-sky-400/10', border: 'border-sky-400/20' },
-  Medium: { icon: AlertCircle, color: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/20' },
-  High: { icon: AlertTriangle, color: 'text-orange-400', bg: 'bg-orange-400/10', border: 'border-orange-400/25' },
-  Critical: { icon: ShieldAlert, color: 'text-rose-400', bg: 'bg-rose-400/10', border: 'border-rose-400/30' },
-};
 
 export default function AlertConsole({
   alerts,
+  highCritical,
   loading,
   error,
-  selectedAlertId,
+  selectedAlert,
   onSelectAlert,
+  onClearSelection,
 }: AlertConsoleProps) {
-  const activeThreats = alerts.filter(
-    (a) => a.severity === 'Critical' || a.severity === 'High'
-  ).length;
+  const listRef = useRef<HTMLDivElement>(null);
+  const selectedId = selectedAlert?.id ?? null;
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || selectedId === null) return;
+    const row = list.querySelector<HTMLElement>(`[data-alert-id="${selectedId}"]`);
+    if (!row) return;
+    // Scroll the list itself: scrollIntoView would also move the page and the dock.
+    const above = row.offsetTop < list.scrollTop;
+    const below = row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight;
+    if (above || below) list.scrollTop = Math.max(0, row.offsetTop - 28);
+  }, [selectedId]);
 
   return (
-    <div className="bg-slate-900/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-5 shadow-2xl h-full min-h-0 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-rose-400" />
-          INPE Alert Console
-        </h2>
-        <span className="px-2.5 py-1 bg-rose-500/20 text-rose-400 text-xs font-medium rounded-full border border-rose-500/20">
-          {activeThreats} High/Critical
+    <section className="tp-pane tp-pane-alerts" aria-label="INPE alert console">
+      <div className="tp-pane-head">
+        <h2>INPE alert console</h2>
+        <span className="tp-threat-pill tp-mono" data-testid="high-critical-count">
+          {highCritical} High / Critical
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-2.5 custom-scrollbar pr-1">
+      {selectedAlert && <TechnicalInspector alert={selectedAlert} onClose={onClearSelection} />}
+
+      <div ref={listRef} className="tp-list" data-testid="alert-list">
         {loading ? (
-          <div className="animate-pulse space-y-3">
+          <div className="tp-skeleton" aria-label="Loading INPE alerts">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-20 bg-slate-800/50 rounded-xl" />
+              <div key={i} />
             ))}
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs leading-relaxed"
-          >
+          <div role="alert" className="tp-error">
             {error}
           </div>
         ) : alerts.length === 0 ? (
-          <div className="text-center text-slate-500 py-10 text-sm">
-            No INPE alerts match the current filters.
-          </div>
+          <div className="tp-empty">No INPE alerts match the current filters.</div>
         ) : (
           alerts.map((alert) => {
-            const config = severityConfig[alert.severity];
-            const Icon = config.icon;
-            const isSelected = alert.id === selectedAlertId;
-            const classLabel = formatInpeClass(alert.classname);
-
+            const color = SEVERITY_COLORS[alert.severity];
+            const sensor = [alert.satellite, alert.sensor].filter(Boolean).join(' · ') || 'INPE';
             return (
               <button
                 key={alert.id}
                 type="button"
+                className="tp-row"
+                data-alert-id={alert.id}
+                aria-pressed={alert.id === selectedId}
                 onClick={() => onSelectAlert(alert.id)}
-                className={`w-full text-left p-3.5 rounded-xl border transition-all ${config.border} ${config.bg} ${
-                  isSelected ? 'ring-2 ring-emerald-400' : 'hover:border-slate-500'
-                }`}
               >
-                <div className="flex items-start gap-2.5">
-                  <div className={`p-1.5 rounded-lg ${config.bg} border ${config.border} mt-0.5`}>
-                    <Icon className={`w-4 h-4 ${config.color}`} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-xs font-bold uppercase tracking-wider ${config.color}`}>
-                        #{alert.id} · {alert.source} · {alert.state}
-                      </span>
-                      <span className="text-[11px] text-slate-400 font-mono">{alert.view_date}</span>
-                    </div>
-                    <p
-                      title={alert.classname}
-                      className="mt-1 text-xs text-slate-200 font-medium truncate"
-                    >
-                      {classLabel} — {alert.area_km2.toFixed(3)} km²
-                    </p>
-                    <p className="text-[11px] text-slate-400 truncate">
-                      {alert.municipality ? `${alert.municipality} · ` : ''}
-                      {alert.biome}
-                      {alert.satellite ? ` · ${alert.satellite}` : ''}
-                    </p>
-                  </div>
-                </div>
+                <span className="tp-row-line">
+                  <span className="tp-row-id">
+                    <i style={{ backgroundColor: color }} aria-hidden="true" />
+                    <span className="tp-mono">#{alert.id}</span>
+                    {alert.source} · {alert.municipality ? `${alert.municipality}, ` : ''}
+                    {alert.state}
+                  </span>
+                  <span className="tp-row-date tp-mono">{alert.view_date}</span>
+                </span>
+                <span className="tp-row-line">
+                  <span className="tp-row-class" title={alert.classname}>
+                    {formatInpeClass(alert.classname)}
+                  </span>
+                  <span className="tp-row-area tp-mono">{alert.area_km2.toFixed(3)} km²</span>
+                </span>
+                <span className="tp-row-line tp-row-meta">
+                  <span>{alert.biome}</span>
+                  <span>{sensor}</span>
+                  <span className="tp-row-severity" style={{ color }}>
+                    {alert.severity}
+                  </span>
+                </span>
               </button>
             );
           })
         )}
       </div>
-    </div>
+    </section>
   );
 }

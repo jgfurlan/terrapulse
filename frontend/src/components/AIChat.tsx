@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bot, History, Loader2, Send, ShieldCheck, User } from 'lucide-react';
 import { getStaticCassettes, runStaticReplayChat } from '@/lib/staticEngine';
 import type { AlertCitation, ChatApiResponse, ToolCallTrace } from '@/types/terrapulse';
@@ -43,6 +43,17 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const lastMessageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (messages.length <= 1) return;
+    const container = messagesContainerRef.current;
+    const latest = lastMessageRef.current;
+    if (!container || !latest) return;
+    // Scroll only the chat container so the start of the newest message stays visible without moving the page.
+    container.scrollTop = Math.max(0, latest.offsetTop - 8);
+  }, [messages.length]);
 
   const samplePrompts = isStaticMode ? RECORDED_PROMPTS : LIVE_SAMPLE_PROMPTS;
 
@@ -148,10 +159,14 @@ export default function AIChat({ onSelectAlert, isStaticMode = false }: AIChatPr
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
-        {messages.map((msg) => (
+      <div
+        ref={messagesContainerRef}
+        className="relative flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar"
+      >
+        {messages.map((msg, idx) => (
           <div
             key={msg.id}
+            ref={idx === messages.length - 1 ? lastMessageRef : undefined}
             className={`flex gap-2.5 ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
           >
             <div

@@ -125,6 +125,17 @@ test.describe('laptop 1440x900', () => {
       rows: 2,
     });
 
+    await page.getByLabel('Filter by state').selectOption('');
+    await expectTelemetry(page, {
+      pill: 'Static Demo · 3 of 45 Polygons',
+      alerts: '3 / 45',
+      area: '1.29 km²',
+      sources: '3 / 0',
+      states: '2',
+      highCritical: '3 High / Critical',
+      rows: 3,
+    });
+
     await reset.click();
     await expectTelemetry(page, ALL);
     await expect(reset).toHaveCount(0);
@@ -205,7 +216,12 @@ test.describe('laptop 1440x900', () => {
 
     await expect(map).toHaveAttribute('data-basemap', 'dark');
     await expect(basemaps.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(credits).toContainText('Basemap: Esri Dark Gray · Esri, HERE, Garmin · © OpenStreetMap contributors');
+    // Esri's attribution rules: "Powered by Esri" plus the service's own data attribution.
+    const poweredByEsri = credits.getByRole('link', { name: 'Powered by Esri' });
+    await expect(credits).toContainText(
+      'Basemap: Esri Dark Gray · Powered by Esri · Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community'
+    );
+    await expect(poweredByEsri).toHaveAttribute('href', 'https://www.esri.com/');
     await expect(credits).toContainText('INPE TerraBrasilis (CC BY-SA 4.0)');
     await expect.poll(() => asked('/Canvas/World_Dark_Gray_Base/MapServer/tile/')).toBe(true);
 
@@ -213,12 +229,15 @@ test.describe('laptop 1440x900', () => {
     await expect(map).toHaveAttribute('data-basemap', 'satellite');
     await expect(basemaps.getByRole('button', { name: 'Satellite' })).toHaveAttribute('aria-pressed', 'true');
     await expect(basemaps.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'false');
-    await expect(credits).toContainText('Basemap: Esri World Imagery · Esri, Maxar, Earthstar Geographics');
+    await expect(credits).toContainText(
+      'Basemap: Esri World Imagery · Powered by Esri · Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+    );
     await expect.poll(() => asked('/World_Imagery/MapServer/tile/')).toBe(true);
 
     await basemaps.getByRole('button', { name: 'OSM' }).click();
     await expect(map).toHaveAttribute('data-basemap', 'osm');
     await expect(credits).toContainText('Basemap: OpenStreetMap (dark) · © OpenStreetMap contributors');
+    await expect(poweredByEsri).toHaveCount(0);
     await expect.poll(() => asked('https://tile.openstreetmap.org/')).toBe(true);
 
     // Keyless: only the two tile hosts were asked, and no request carried a query string.
@@ -323,7 +342,7 @@ test.describe('laptop 1440x900', () => {
 
     expect(await page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight])).toEqual([0, 900]);
 
-    await inspector.getByRole('button', { name: 'Fit Brazil ×' }).click();
+    await inspector.getByRole('button', { name: 'Back to overview ×' }).click();
     await expect(inspector).toHaveCount(0);
     await expect(page.locator('.tp-map-label')).toHaveCount(0);
     await expect(row).toHaveAttribute('aria-pressed', 'false');

@@ -104,7 +104,7 @@ export interface Basemap {
   labelsUrl?: string;
   /** CSS treatment that brings a provider's tiles to the dark theme. */
   tone?: 'obsidian' | 'inverted';
-  credits: Array<{ label: string; href: string }>;
+  credits: Array<{ label: string; href?: string }>;
 }
 
 export interface Telemetry {

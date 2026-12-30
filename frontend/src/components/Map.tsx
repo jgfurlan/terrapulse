@@ -415,11 +415,15 @@ export default function Map({
           <span>
             <span className="tp-map-attr-name">Basemap: {basemap.name} · </span>
             {basemap.credits.map((credit, index) => (
-              <span key={credit.href}>
+              <span key={credit.label}>
                 {index > 0 && ' · '}
-                <a href={credit.href} target="_blank" rel="noreferrer">
-                  {credit.label}
-                </a>
+                {credit.href ? (
+                  <a href={credit.href} target="_blank" rel="noreferrer">
+                    {credit.label}
+                  </a>
+                ) : (
+                  credit.label
+                )}
               </span>
             ))}
           </span>

@@ -5,6 +5,10 @@ const OSM_CREDIT = {
   label: '© OpenStreetMap contributors',
   href: 'https://www.openstreetmap.org/copyright',
 };
+// Esri's attribution rules ask every app that uses its services to show this text, with
+// each service's data attribution beside it. The data lines below are each service's own
+// `copyrightText`, kept word for word.
+const POWERED_BY_ESRI = { label: 'Powered by Esri', href: 'https://www.esri.com/' };
 
 /**
  * Public raster tile services that answer without an API key; each keeps its required credit.
@@ -20,7 +24,10 @@ export const BASEMAPS: Basemap[] = [
     labelsUrl: `${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
     maxNativeZoom: 16,
     tone: 'obsidian',
-    credits: [{ label: 'Esri, HERE, Garmin', href: 'https://www.esri.com/' }, OSM_CREDIT],
+    credits: [
+      POWERED_BY_ESRI,
+      { label: 'Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community' },
+    ],
   },
   {
     id: 'satellite',
@@ -30,7 +37,10 @@ export const BASEMAPS: Basemap[] = [
     // Beyond this level Esri serves "map data not yet available" tiles for remote areas;
     // Leaflet upscales the last real level instead.
     maxNativeZoom: 17,
-    credits: [{ label: 'Esri, Maxar, Earthstar Geographics', href: 'https://www.esri.com/' }],
+    credits: [
+      POWERED_BY_ESRI,
+      { label: 'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community' },
+    ],
   },
   {
     id: 'osm',

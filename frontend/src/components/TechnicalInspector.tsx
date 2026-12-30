@@ -18,7 +18,7 @@ export default function TechnicalInspector({ alert, onClose }: TechnicalInspecto
           {detail.heading}
         </h3>
         <button type="button" className="tp-btn tp-btn-small" onClick={onClose}>
-          Fit Brazil ×
+          Back to overview ×
         </button>
       </div>
       <p className="tp-inspector-class">
